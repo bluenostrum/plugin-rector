@@ -1,0 +1,79 @@
+# bluenostrum/plugin-rector
+
+The Rector configuration every bluenostrum repository shares, and custom Rector rules that fix
+what `bluenostrum/plugin-phpstan` reports.
+
+## Installation
+
+The package is private; declare it as a VCS repository next to `plugin-phpcs` and `plugin-phpstan`:
+
+```json
+"repositories": [
+    {
+        "type": "vcs",
+        "url": "https://github.com/bluenostrum/plugin-rector"
+    }
+]
+```
+
+```bash
+composer require --dev bluenostrum/plugin-rector
+```
+
+## Usage
+
+`Preset::configure()` returns Rector's config builder with the shared sets, rules and skips. The
+repository adds what is its own: paths, cache, and skips for its own files.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Bluenostrum\Rector\Preset;
+
+return Preset::configure()
+    ->withPaths([
+        __DIR__ . '/src',
+        __DIR__ . '/tests',
+    ])
+    ->withRootFiles()
+    ->withCache(__DIR__ . '/var/rector')
+    ->withSkip([
+        __DIR__ . '/tests/Fixture/*',
+    ]);
+```
+
+- Call `withPaths()` before `withRootFiles()`: `withPaths()` replaces the path list, so the root
+  files added before it are lost.
+- Do not call `withPhpSets()`: the preset already does, and Rector refuses a second call. The PHP
+  version comes from the repository's `composer.json`.
+- `withSkip()` and `withRules()` add to the preset's; nothing a repository passes removes a
+  preset rule except a skip.
+
+## What the preset enables
+
+| Builder call | Value |
+|---|---|
+| `withPhpSets()` | Up to the `composer.json` PHP version |
+| `withComposerBased()` | `doctrine`, `phpunit`, `symfony`: each rule applies only to the installed package version, so a repository without the package is unaffected |
+| `withAttributesSets()` | `symfony`, `doctrine`, `phpunit` |
+| `withPreparedSets()` | `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `privatization`, `phpunitCodeQuality`, `phpunitNarrowAsserts`, `phpunitMockToStub`, `doctrineCodeQuality`, `symfonyCodeQuality` |
+| `withRules()` | The two rules below |
+| `withSkip()` | `NoSetupWithParentCallOverrideRector`; `PreferPHPUnitThisCallRector`, which writes `$this->assertX()` where `plugin-phpstan` requires `Assert::assertX()`; `ContainerBuilderCompileEnvArgumentRector`, a Symfony 4.0 migration that would make a container compile resolve environment placeholders |
+
+The `instanceOf`, `if` and `earlyReturn` prepared sets are not enabled: Rector deprecated them
+and moved their rules into `codeQuality` and `codingStyle`. `DeclareStrictTypesRector` and
+`PostIncDecToPreIncDecRector` are not enabled either: since Rector 2.8 they throw on the first
+file they match. `SafeDeclareStrictTypesRector` (in `codeQuality`) adds `declare(strict_types=1)`
+where it is safe, and `plugin-phpstan`'s `DeclareStrictTypesRule` reports the rest.
+
+## Rules
+
+Each rule fixes what a `plugin-phpstan` rule reports, so `rector process` repairs the code
+PHPStan rejects. On code that already passes PHPStan they change nothing.
+
+| Rule | Fixes | Rewrites |
+|---|---|---|
+| `IsNullToIdenticalNullRector` | `NoIsNullRule` | `is_null($x)` to `$x === null`; a first-class callable or a spread argument is left alone |
+| `InheritedAssertCallToAssertRector` | `NoInheritedAssertCallRule` | `$this->assertX()`, `self::`, `static::`, `parent::` and `SubClass::assertX()` to `\PHPUnit\Framework\Assert::assertX()` when `Assert` declares the method; a call on any other object, a test's own `assert*` helper and a first-class callable are left alone. phpcbf imports the name |

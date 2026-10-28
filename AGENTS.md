@@ -1,0 +1,38 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents when working with code in this repository.
+
+## Overview
+
+This is the shared Rector package (`bluenostrum/plugin-rector`): a preset (`Bluenostrum\Rector\Preset`) that every bluenostrum repository's `rector.php` starts from, and custom Rector rules. It has no runtime dependency on any other bluenostrum package.
+
+## Common Development Commands
+
+- **Run All Checks**: `composer dev:test`
+- **Unit Tests**: `composer dev:phpunit`
+- **Static Analysis**: `composer dev:phpstan` and `composer dev:psalm`
+- **Code Style Check**: `composer dev:phpcs`
+- **Auto-fix Code**: `composer dev:fix`
+- **Linting**: `composer dev:lint`
+
+## Architecture
+
+- `src/Preset.php` — `Preset::configure()` returns a `RectorConfigBuilder` with the shared sets, rules and skips, and no paths. It calls `withPhpSets()`, which Rector allows once per builder, so consumers must not. A set, rule or skip belongs here only when it holds for every bluenostrum repository; a repository-specific skip stays in that repository's `rector.php`. This repository's own `rector.php` uses the preset.
+- `src/Rule/` — Custom rules under `Bluenostrum\Rector\Rule`. Each one fixes what a `bluenostrum/plugin-phpstan` rule reports, is named after the rewrite (`IsNullToIdenticalNullRector`), names the PHPStan rule it fixes in its class docblock, and is registered in the preset. On code that already passes PHPStan a rule must change nothing.
+- `tests/Rule/<Rule>/` — One `AbstractRectorTestCase` per rule, with `config/configured_rule.php` registering only that rule and `Fixture/*.php.inc` files. A fixture holds the input, a `-----` line and the expected output; a fixture without `-----` asserts the rule leaves the input unchanged. Every rule has a fixture of what it must skip.
+
+### Rector API notes
+
+- Rector 2.8 moved the rule documentation classes to `Rector\RuleDoc` (`RuleDefinition`, `CodeSample`); a rule implements `Rector\RuleDoc\Contract\DocumentedRuleInterface` for `getRuleDefinition()`.
+- `refactor()` takes `Node` and narrows with `instanceof`, not a `@param` docblock, which Psalm reports as `MoreSpecificImplementedParamType`.
+- `AbstractRector` receives its services through `autowire()` after construction; `psalm.xml` suppresses `PropertyNotSetInConstructor` under `src/Rule` for that reason only.
+- A rule that drops an expression (a receiver, an argument) must prove the expression has no side effect, or skip it.
+- Check a Rector rule's class before adding it to the preset: Rector keeps deprecated rules as stubs that throw `ShouldNotHappenException` when they match (`DeclareStrictTypesRector`, `PostIncDecToPreIncDecRector`, `EncapsedStringsToSprintfRector`, `DisallowedEmptyRuleFixerRector`).
+
+## Development Standards
+
+- PHP 8.5.12+ with strict types
+- Doctrine Coding Standard compliance
+- PHPStan level max with 100% type coverage, Psalm level 1
+- All overriding methods use the `#[Override]` attribute
+- Commit messages follow Conventional Commits; no AI credit in commits (enforced by `bin/hook-block-self-credit`)
