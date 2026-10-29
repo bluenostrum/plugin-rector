@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector;
 
+use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
 use Bluenostrum\Rector\Rule\InheritedAssertCallToAssertRector;
 use Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector;
 use Rector\Config\RectorConfig;
@@ -48,6 +49,7 @@ final class Preset
                 symfonyCodeQuality: true,
             )
             ->withRules([
+                CastFunctionToCastRector::class,
                 InheritedAssertCallToAssertRector::class,
                 IsNullToIdenticalNullRector::class,
             ])

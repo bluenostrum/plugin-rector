@@ -59,7 +59,7 @@ return Preset::configure()
 | `withComposerBased()` | `doctrine`, `phpunit`, `symfony`: each rule applies only to the installed package version, so a repository without the package is unaffected |
 | `withAttributesSets()` | `symfony`, `doctrine`, `phpunit` |
 | `withPreparedSets()` | `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `privatization`, `phpunitCodeQuality`, `phpunitNarrowAsserts`, `phpunitMockToStub`, `doctrineCodeQuality`, `symfonyCodeQuality` |
-| `withRules()` | The two rules below |
+| `withRules()` | The rules below |
 | `withSkip()` | `NoSetupWithParentCallOverrideRector`; `PreferPHPUnitThisCallRector`, which writes `$this->assertX()` where `plugin-phpstan` requires `Assert::assertX()`; `ContainerBuilderCompileEnvArgumentRector`, a Symfony 4.0 migration that would make a container compile resolve environment placeholders |
 
 The `instanceOf`, `if` and `earlyReturn` prepared sets are not enabled: Rector deprecated them
@@ -75,5 +75,6 @@ PHPStan rejects. On code that already passes PHPStan they change nothing.
 
 | Rule | Fixes | Rewrites |
 |---|---|---|
+| `CastFunctionToCastRector` | `NoCastFunctionRule` | `intval($x)`, `floatval($x)`, `strval($x)` and `boolval($x)` to `(int)`, `(float)`, `(string)` and `(bool)`; `intval()` with a base, `settype()`, a first-class callable and a spread argument are left alone |
 | `IsNullToIdenticalNullRector` | `NoIsNullRule` | `is_null($x)` to `$x === null`; a first-class callable or a spread argument is left alone |
 | `InheritedAssertCallToAssertRector` | `NoInheritedAssertCallRule` | `$this->assertX()`, `self::`, `static::`, `parent::` and `SubClass::assertX()` to `\PHPUnit\Framework\Assert::assertX()` when `Assert` declares the method; a call on any other object, a test's own `assert*` helper and a first-class callable are left alone. phpcbf imports the name |
