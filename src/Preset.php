@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector;
 
+use Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector;
 use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\AddInheritedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
@@ -51,6 +52,7 @@ final class Preset
                 symfonyCodeQuality: true,
             )
             ->withRules([
+                AddDollarEndOnlyModifierRector::class,
                 AddForwardedSensitiveParameterRector::class,
                 AddInheritedSensitiveParameterRector::class,
                 CastFunctionToCastRector::class,

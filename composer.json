@@ -26,7 +26,8 @@
         "roave/security-advisories": "dev-latest",
         "squizlabs/php_codesniffer": "^4.0",
         "tomasvotruba/type-coverage": "^2.5",
-        "vimeo/psalm": "^6.20"
+        "vimeo/psalm": "^6.20",
+        "webmozart/assert": "^2.5"
     },
     "autoload": {
         "psr-4": {
