@@ -9,6 +9,7 @@ use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\AddInheritedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
 use Bluenostrum\Rector\Rule\InheritedAssertCallToAssertRector;
+use Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector;
 use Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\RectorConfigBuilder;
@@ -57,6 +58,7 @@ final class Preset
                 AddInheritedSensitiveParameterRector::class,
                 CastFunctionToCastRector::class,
                 InheritedAssertCallToAssertRector::class,
+                InterpolatedStringToSprintfRector::class,
                 IsNullToIdenticalNullRector::class,
             ])
             ->withSkip([

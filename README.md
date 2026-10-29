@@ -81,6 +81,7 @@ PHPStan rejects. On code that already passes PHPStan they change nothing.
 | `CastFunctionToCastRector` | `NoCastFunctionRule` | `intval($x)`, `floatval($x)`, `strval($x)` and `boolval($x)` to `(int)`, `(float)`, `(string)` and `(bool)`; `intval()` with a base, `settype()`, a first-class callable and a spread argument are left alone |
 | `IsNullToIdenticalNullRector` | `NoIsNullRule` | `is_null($x)` to `$x === null`; a first-class callable or a spread argument is left alone |
 | `InheritedAssertCallToAssertRector` | `NoInheritedAssertCallRule` | `$this->assertX()`, `self::`, `static::`, `parent::` and `SubClass::assertX()` to `\PHPUnit\Framework\Assert::assertX()` when `Assert` declares the method; a call on any other object, a test's own `assert*` helper and a first-class callable are left alone. phpcbf imports the name |
+| `InterpolatedStringToSprintfRector` | `NoStringInterpolationRule` | `"Hello $name"` to `sprintf('Hello %s', $name)`: each interpolated expression becomes a `%s` argument in order and a literal `%` is doubled, so the string is the same; the format is single-quoted unless it holds a control character such as `\n`, and a heredoc becomes a nowdoc under the same label. `RemoveSoleValueSprintfRector` (in `codeQuality`) can then reduce `sprintf('%s', $name)` on a string to `$name` |
 
 Rector's printer targets PHP 7.4 syntax, so an attribute added to a parameter lands on its own line
 before it (`#[\SensitiveParameter]` then a newline, then `string $password`); phpcbf accepts the
