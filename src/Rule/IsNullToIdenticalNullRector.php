@@ -20,8 +20,8 @@ use function count;
 /**
  * The fixer for plugin-phpstan's NoIsNullRule: is_null($x) becomes $x === null.
  *
- * Only a call with exactly one argument is rewritten; a first-class callable or a spread is left
- * for PHPStan to report.
+ * Only a call with exactly one argument is rewritten; a spread is left for PHPStan to report. A
+ * first-class callable is left too; PHPStan does not report it.
  */
 final class IsNullToIdenticalNullRector extends AbstractRector implements DocumentedRuleInterface
 {

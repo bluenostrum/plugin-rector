@@ -23,5 +23,11 @@
                 <directory name="src/Rule"/>
             </errorLevel>
         </PropertyNotSetInConstructor>
+        <!-- The parity test's autoloader includes the fixture halves it writes at run time. -->
+        <UnresolvableInclude>
+            <errorLevel type="suppress">
+                <file name="tests/PhpStanParityTest.php"/>
+            </errorLevel>
+        </UnresolvableInclude>
     </issueHandlers>
 </psalm>

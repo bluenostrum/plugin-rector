@@ -6,7 +6,7 @@ namespace Bluenostrum\Rector\Tests\Rule\IsNullToIdenticalNullRector\Fixture;
 function skipsCallableAndSpread(array $values): void
 {
     $callable = is_null(...);
-    $spread = is_null(...$values);
+    $spread = is_null(...$values); // left to PHPStan
     $other = is_string($values[0]);
 }
 

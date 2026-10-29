@@ -15,6 +15,7 @@
     },
     "require-dev": {
         "ext-xdebug": "*",
+        "bluenostrum/plugin-phpstan": "^1.27",
         "captainhook/captainhook-phar": "^5.29",
         "captainhook/plugin-composer": "^5.3",
         "doctrine/coding-standard": "^14.0",
@@ -76,5 +77,10 @@
             "@dev:psalm",
             "@dev:phpunit"
         ]
-    }
+    },
+    "repositories": [{
+        "name": "plugin-phpstan",
+        "type": "vcs",
+        "url": "https://github.com/bluenostrum/plugin-phpstan"
+    }]
 }

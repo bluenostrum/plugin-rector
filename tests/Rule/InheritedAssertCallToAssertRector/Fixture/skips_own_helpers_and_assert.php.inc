@@ -15,7 +15,7 @@ final class SkipsOwnHelpersAndAssertTest extends TestCase
         $this->expectNotToPerformAssertions();
         $callable = $this->assertTrue(...);
         $other = new self('other');
-        $other->assertTrue(true);
+        $other->assertTrue(true); // left to PHPStan
     }
 
     private function assertValidState(): void

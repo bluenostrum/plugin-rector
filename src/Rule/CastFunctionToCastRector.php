@@ -24,8 +24,8 @@ use function count;
  * boolval($x) become (int) $x, (float) $x, (string) $x and (bool) $x.
  *
  * Only a call with exactly one argument is rewritten, so intval() with a base stays; settype()
- * assigns by reference and has no cast to become, so it is left, as are a first-class callable
- * and a spread, for PHPStan to report.
+ * assigns by reference and has no cast to become, so it is left, as is a spread, for PHPStan to
+ * report. A first-class callable has no cast to become either; PHPStan does not report it.
  */
 final class CastFunctionToCastRector extends AbstractRector implements DocumentedRuleInterface
 {
