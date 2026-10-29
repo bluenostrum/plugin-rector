@@ -7,7 +7,9 @@ namespace Bluenostrum\Rector\Rule;
 use Override;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
@@ -36,6 +38,7 @@ use function array_key_last;
 use function array_slice;
 use function array_values;
 use function function_exists;
+use function in_array;
 use function is_string;
 use function method_exists;
 
@@ -49,7 +52,8 @@ use function method_exists;
  *
  * PHPStan describes built-in callees without attributes, so their marks are read through PHP's
  * own reflection; plugin-phpstan's map of them covers every mark the running PHP reports.
- * Closures and arrow functions are not descended into, and a nullsafe call is not resolved.
+ * A caller parameter a closure or arrow function forwards is marked too, unless the closure
+ * declares a parameter of the same name. A nullsafe call is not resolved.
  */
 final class AddForwardedSensitiveParameterRector extends AbstractRector implements DocumentedRuleInterface
 {
@@ -106,14 +110,39 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             return null;
         }
 
+        return $this->markForwarded($node->stmts, $unmarked, []) ? $node : null;
+    }
+
+    /**
+     * Marks the unmarked parameters the nodes forward into a sensitive parameter, and removes them
+     * from $unmarked. A closure or arrow function is walked with its own parameters shadowing the
+     * caller's, as the PHPStan rule skips the parameters of the innermost closure only.
+     *
+     * @param array<Node>          $nodes
+     * @param array<string, Param> $unmarked
+     * @param list<string>         $shadowed
+     */
+    private function markForwarded(array $nodes, array &$unmarked, array $shadowed): bool
+    {
         $hasChanged = false;
 
-        $this->traverseNodesWithCallable($node->stmts, function (
+        $this->traverseNodesWithCallable($nodes, function (
             Node $subNode,
         ) use (
             &$unmarked,
             &$hasChanged,
+            $shadowed,
         ): int|null {
+            if ($subNode instanceof Closure || $subNode instanceof ArrowFunction) {
+                $body = $subNode instanceof Closure ? $subNode->stmts : [$subNode->expr];
+
+                if ($this->markForwarded($body, $unmarked, $this->parameterNames($subNode))) {
+                    $hasChanged = true;
+                }
+
+                return NodeVisitor::DONT_TRAVERSE_CHILDREN;
+            }
+
             if ($subNode instanceof FunctionLike || $subNode instanceof ClassLike) {
                 return NodeVisitor::DONT_TRAVERSE_CHILDREN;
             }
@@ -135,7 +164,11 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
 
                 $name = $arg->value->name;
 
-                if (! array_key_exists($name, $unmarked) || ! $this->landsInSensitive($callee, $arg, $position)) {
+                if (
+                    ! array_key_exists($name, $unmarked)
+                    || in_array($name, $shadowed, true)
+                    || ! $this->landsInSensitive($callee, $arg, $position)
+                ) {
                     continue;
                 }
 
@@ -147,7 +180,23 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             return null;
         });
 
-        return $hasChanged ? $node : null;
+        return $hasChanged;
+    }
+
+    /** @return list<string> */
+    private function parameterNames(Closure|ArrowFunction $closure): array
+    {
+        $names = [];
+
+        foreach ($closure->params as $param) {
+            if (! $param->var instanceof Variable || ! is_string($param->var->name)) {
+                continue;
+            }
+
+            $names[] = $param->var->name;
+        }
+
+        return $names;
     }
 
     /** @return array<string, Param> */

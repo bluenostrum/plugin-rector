@@ -28,6 +28,16 @@ function marksNamedSpreadAndVariadic(MarksVault $vault, string $name, string $va
     MarksVault::unlock('door', $first, $second);
 }
 
+function marksCapturedByClosures(string $captured, string $arrowCaptured): array
+{
+    $later = static function () use ($captured): string {
+        return password_hash($captured, PASSWORD_DEFAULT);
+    };
+    $arrow = static fn (): string => password_hash($arrowCaptured, PASSWORD_DEFAULT);
+
+    return [$later, $arrow];
+}
+
 final class MarksForwardedParameters
 {
     public function __construct(private readonly MarksVault $vault)
@@ -80,6 +90,18 @@ string $second): void
 {
     $vault->store(secret: $value, name: $name);
     MarksVault::unlock('door', $first, $second);
+}
+
+function marksCapturedByClosures(#[\SensitiveParameter]
+string $captured, #[\SensitiveParameter]
+string $arrowCaptured): array
+{
+    $later = static function () use ($captured): string {
+        return password_hash($captured, PASSWORD_DEFAULT);
+    };
+    $arrow = static fn (): string => password_hash($arrowCaptured, PASSWORD_DEFAULT);
+
+    return [$later, $arrow];
 }
 
 final class MarksForwardedParameters

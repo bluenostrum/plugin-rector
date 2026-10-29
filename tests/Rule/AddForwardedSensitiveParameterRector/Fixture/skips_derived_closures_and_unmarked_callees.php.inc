@@ -20,8 +20,8 @@ function skipsDerivedClosuresAndUnmarkedCallees(SkipsVault $vault, string $name,
     $vault->store($name, $secret);
     hash('sha256', $label);
     $store = static fn (string $value) => password_hash($value, PASSWORD_DEFAULT);
-    $later = function () use ($raw): string {
-        return password_hash($raw, PASSWORD_DEFAULT);
+    $shadowed = static function (string $label): string {
+        return password_hash($label, PASSWORD_DEFAULT);
     };
     $callable = password_hash(...);
 }
