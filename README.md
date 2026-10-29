@@ -75,6 +75,12 @@ PHPStan rejects. On code that already passes PHPStan they change nothing.
 
 | Rule | Fixes | Rewrites |
 |---|---|---|
+| `AddForwardedSensitiveParameterRector` | `SensitiveParameterForwardingRule` | Adds `#[\SensitiveParameter]` to a parameter passed as is into a sensitive parameter, built-in callees included (their marks are read through PHP's reflection, so only extensions the running PHP loads are seen); the other direction, a marked parameter passed into an unmarked one, needs the callee changed and is left for PHPStan to report, as are calls inside closures and nullsafe calls |
+| `AddInheritedSensitiveParameterRector` | `SensitiveParameterInheritanceRule` | Adds `#[\SensitiveParameter]` to a parameter its parent class or an interface marks at the same position; a constructor is compared with interfaces only and a private parent method is skipped |
 | `CastFunctionToCastRector` | `NoCastFunctionRule` | `intval($x)`, `floatval($x)`, `strval($x)` and `boolval($x)` to `(int)`, `(float)`, `(string)` and `(bool)`; `intval()` with a base, `settype()`, a first-class callable and a spread argument are left alone |
 | `IsNullToIdenticalNullRector` | `NoIsNullRule` | `is_null($x)` to `$x === null`; a first-class callable or a spread argument is left alone |
 | `InheritedAssertCallToAssertRector` | `NoInheritedAssertCallRule` | `$this->assertX()`, `self::`, `static::`, `parent::` and `SubClass::assertX()` to `\PHPUnit\Framework\Assert::assertX()` when `Assert` declares the method; a call on any other object, a test's own `assert*` helper and a first-class callable are left alone. phpcbf imports the name |
+
+Rector's printer targets PHP 7.4 syntax, so an attribute added to a parameter lands on its own line
+before it (`#[\SensitiveParameter]` then a newline, then `string $password`); phpcbf accepts the
+layout and imports the name, but does not join the lines.

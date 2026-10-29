@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector;
 
+use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
+use Bluenostrum\Rector\Rule\AddInheritedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
 use Bluenostrum\Rector\Rule\InheritedAssertCallToAssertRector;
 use Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector;
@@ -49,6 +51,8 @@ final class Preset
                 symfonyCodeQuality: true,
             )
             ->withRules([
+                AddForwardedSensitiveParameterRector::class,
+                AddInheritedSensitiveParameterRector::class,
                 CastFunctionToCastRector::class,
                 InheritedAssertCallToAssertRector::class,
                 IsNullToIdenticalNullRector::class,
