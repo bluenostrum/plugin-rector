@@ -21,6 +21,7 @@
         "bluenostrum/plugin-phpstan": "^1.27",
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",
+        "infection/infection": "^0.35",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.4",
         "roave/security-advisories": "dev-latest",
@@ -62,11 +63,27 @@
             "captainhook/captainhook-phar": true,
             "captainhook/plugin-composer": true,
             "dealerdirect/phpcodesniffer-composer-installer": true,
-            "ergebnis/composer-normalize": true
+            "ergebnis/composer-normalize": true,
+            "infection/extension-installer": true
         },
         "sort-packages": true
     },
     "extra": {
+        "bluenostrum-dev": {
+            "ci": [
+                "composer audit",
+                "composer validate --strict",
+                "composer normalize --dry-run",
+                "composer lint",
+                "composer deps",
+                "composer phpcs",
+                "composer rector",
+                "composer phpstan",
+                "composer psalm",
+                "composer phpunit",
+                "composer infection"
+            ]
+        },
         "captainhook": {
             "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
             "force-install": true
@@ -85,6 +102,15 @@
             "@putenv XDEBUG_MODE=off",
             "rector process",
             "@phpcbf"
+        ],
+        "infection": [
+            "@putenv XDEBUG_MODE=coverage",
+            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --threads=max --show-mutations=0 --no-progress"
+        ],
+        "infection-diff": [
+            "@putenv XDEBUG_MODE=coverage",
+            "git add --intent-to-add --all -- src",
+            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
         ],
         "lint": [
             "@putenv XDEBUG_MODE=off",
