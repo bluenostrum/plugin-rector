@@ -17,11 +17,11 @@
     "require-dev": {
         "ext-xdebug": "*",
         "bluenostrum/plugin-captainhook": "^1.0.2",
+        "bluenostrum/plugin-infection": "^1.0",
         "bluenostrum/plugin-phpcs": "^1.10",
         "bluenostrum/plugin-phpstan": "^1.27",
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",
-        "infection/infection": "^0.35",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.4",
         "roave/security-advisories": "dev-latest",
@@ -32,6 +32,11 @@
         "webmozart/assert": "^2.5"
     },
     "repositories": [
+        {
+            "name": "plugin-infection",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-infection"
+        },
         {
             "name": "plugin-phpcs",
             "type": "vcs",
@@ -105,12 +110,12 @@
         ],
         "infection": [
             "@putenv XDEBUG_MODE=coverage",
-            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --threads=max --show-mutations=0 --no-progress"
+            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
         ],
         "infection-diff": [
             "@putenv XDEBUG_MODE=coverage",
             "git add --intent-to-add --all -- src",
-            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
+            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
         ],
         "lint": [
             "@putenv XDEBUG_MODE=off",

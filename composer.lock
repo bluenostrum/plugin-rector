@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5937d4d0e3247300a71326ae246b2ea6",
+    "content-hash": "f90b1015581cfafc893458d6889d86d5",
     "packages": [
         {
             "name": "phpstan/phpstan",
@@ -1026,6 +1026,69 @@
                 "issues": "https://github.com/bluenostrum/plugin-captainhook/issues"
             },
             "time": "2026-10-30T09:54:06+00:00"
+        },
+        {
+            "name": "bluenostrum/plugin-infection",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:bluenostrum/plugin-infection.git",
+                "reference": "ea3adbb85fb4b0b94397deeb15af214f4f4d14a1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-infection/zipball/ea3adbb85fb4b0b94397deeb15af214f4f4d14a1",
+                "reference": "ea3adbb85fb4b0b94397deeb15af214f4f4d14a1",
+                "shasum": ""
+            },
+            "require": {
+                "infection/infection": "^0.35",
+                "php": "^8.5.12"
+            },
+            "require-dev": {
+                "bluenostrum/plugin-captainhook": "^1.0.2",
+                "ergebnis/composer-normalize": "^2.54",
+                "roave/security-advisories": "dev-latest"
+            },
+            "type": "library",
+            "extra": {
+                "bluenostrum-dev": {
+                    "check": [
+                        "composer audit",
+                        "composer validate --strict",
+                        "composer normalize --dry-run",
+                        "composer lint"
+                    ],
+                    "watch": [
+                        "infection.json"
+                    ]
+                },
+                "captainhook": {
+                    "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
+                    "force-install": true
+                }
+            },
+            "scripts": {
+                "lint": [
+                    "@putenv XDEBUG_MODE=off",
+                    "@php -r \"json_decode((string) file_get_contents('infection.json'), flags: JSON_THROW_ON_ERROR);\""
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Antonio del Olmo",
+                    "email": "adelolmo@bluenostrum.com"
+                }
+            ],
+            "description": "The bluenostrum Infection standard, shipped as the configuration every repository runs Infection with",
+            "support": {
+                "source": "https://github.com/bluenostrum/plugin-infection/tree/1.0.0",
+                "issues": "https://github.com/bluenostrum/plugin-infection/issues"
+            },
+            "time": "2026-10-30T14:10:54+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpcs",
