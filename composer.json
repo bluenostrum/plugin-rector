@@ -11,6 +11,7 @@
     ],
     "require": {
         "php": "^8.5.12",
+        "phpstan/phpstan": "^2.3",
         "rector/rector": "^2.8"
     },
     "require-dev": {
@@ -21,10 +22,10 @@
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",
         "php-parallel-lint/php-parallel-lint": "^1.4",
-        "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4.4",
         "ramsey/conventional-commits": "^1.7",
         "roave/security-advisories": "dev-latest",
+        "shipmonk/composer-dependency-analyser": "^1.8",
         "squizlabs/php_codesniffer": "^4.0",
         "tomasvotruba/type-coverage": "^2.5",
         "vimeo/psalm": "^6.20",
@@ -60,6 +61,10 @@
         "coverage": [
             "@putenv XDEBUG_MODE=coverage",
             "php -d memory_limit=2G vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-html var/coverage"
+        ],
+        "deps": [
+            "@putenv XDEBUG_MODE=off",
+            "composer-dependency-analyser"
         ],
         "fix": [
             "@putenv XDEBUG_MODE=off",

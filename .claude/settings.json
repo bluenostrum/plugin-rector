@@ -8,6 +8,7 @@
       "Bash(bin/setup:*)",
       "Bash(composer audit:*)",
       "Bash(composer coverage:*)",
+      "Bash(composer deps:*)",
       "Bash(composer fix:*)",
       "Bash(composer lint:*)",
       "Bash(composer normalize:*)",
