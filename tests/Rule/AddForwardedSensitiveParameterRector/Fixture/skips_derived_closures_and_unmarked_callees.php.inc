@@ -11,6 +11,40 @@ final class SkipsVault
     public function describe(string $label): void
     {
     }
+
+    public function seal(#[\SensitiveParameter] string $secret, string ...$labels): void
+    {
+    }
+}
+
+interface SkipsSigner
+{
+    public function sign(string $key): string;
+}
+
+function skipsArgumentsPastTheLastParameter(SkipsVault $vault, string $name, #[\SensitiveParameter] string $secret, string $extra): void
+{
+    $vault->store($name, $secret, $extra);
+}
+
+function skipsUnresolvedCallees(string $label): void
+{
+    undefinedFunction($label);
+}
+
+function skipsNestedDeclarations(string $password): object
+{
+    return new class {
+        public function hash(#[\SensitiveParameter] string $password): string
+        {
+            return password_hash($password, PASSWORD_DEFAULT);
+        }
+    };
+}
+
+function skipsSpreadPastTheSensitiveParameter(SkipsVault $vault, #[\SensitiveParameter] string $secret, string ...$labels): void
+{
+    $vault->seal($secret, ...$labels);
 }
 
 function skipsDerivedClosuresAndUnmarkedCallees(SkipsVault $vault, string $name, string $label, string $raw, #[\SensitiveParameter] string $secret): void

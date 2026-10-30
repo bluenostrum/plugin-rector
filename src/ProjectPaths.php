@@ -7,7 +7,6 @@ namespace Bluenostrum\Rector;
 use JsonException;
 use RuntimeException;
 
-use function array_keys;
 use function array_map;
 use function array_pop;
 use function array_unique;
@@ -140,7 +139,7 @@ final readonly class ProjectPaths
             $autoload = self::map($composer[$section] ?? null);
 
             foreach (['psr-4', 'psr-0'] as $standard) {
-                $namespaces = array_values(self::map($autoload[$standard] ?? null));
+                $namespaces = self::map($autoload[$standard] ?? null);
 
                 foreach (array_map(self::strings(...), $namespaces) as $directories) {
                     foreach ($directories as $directory) {
@@ -183,7 +182,7 @@ final readonly class ProjectPaths
                 continue;
             }
 
-            $paths[$path] = true;
+            $paths[$path] = $path;
         }
 
         if ($paths === []) {
@@ -193,7 +192,7 @@ final readonly class ProjectPaths
             ));
         }
 
-        return new self(array_keys($paths), array_values(array_unique($excluded)));
+        return new self(array_values($paths), array_values(array_unique($excluded)));
     }
 
     /** @return list<string> */

@@ -128,6 +128,24 @@ final class ProjectPathsTest extends TestCase
         Assert::assertSame([$project->root . '/tests/Fixture'], ProjectPaths::of($project->root)->excluded());
     }
 
+    #[TestDox('exclude-from-classmap entries naming one directory are skipped once')]
+    public function testExcludesEachDirectoryOnce(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => [
+                'psr-4' => ['Acme\\' => 'src/'],
+                'exclude-from-classmap' => ['src/Generated', './src/Generated/', 'src/Legacy'],
+            ],
+        ]);
+        $project->write('src/A.php');
+
+        Assert::assertSame(
+            [$project->root . '/src/Generated', $project->root . '/src/Legacy'],
+            ProjectPaths::of($project->root)->excluded(),
+        );
+    }
+
     #[TestDox('Entries of an unexpected shape are ignored, not fatal')]
     public function testIgnoresEntriesOfAnUnexpectedShape(): void
     {
@@ -135,7 +153,7 @@ final class ProjectPathsTest extends TestCase
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => ['dir' => 'src/', 'bad' => 42]],
-                'classmap' => ['key' => 'lib/', 'other' => null],
+                'classmap' => ['other' => null, 'key' => 'lib/'],
                 'files' => 'not-a-list',
             ],
         ]);
@@ -148,6 +166,19 @@ final class ProjectPathsTest extends TestCase
         );
     }
 
+    #[TestDox('A relative entry leaving the root sideways is kept under the directories it climbs')]
+    public function testKeepsAnEntryLeavingTheRootSideways(): void
+    {
+        $workspace = new TemporaryProject();
+        $workspace->write('app/composer.json', '{"autoload": {"psr-4": {"Shared\\\\": "../shared/"}}}');
+        $workspace->write('shared/A.php');
+
+        Assert::assertSame(
+            [$workspace->root . '/app/../shared'],
+            ProjectPaths::of($workspace->root . '/app')->paths(),
+        );
+    }
+
     #[TestDox('An entry climbing above the project root is refused, however it gets there')]
     public function testRefusesAnEntryAboveTheRoot(): void
     {
@@ -156,7 +187,8 @@ final class ProjectPathsTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains(sprintf(
-            '%s/composer.json maps "src/../..", the project root or a directory above it,',
+            '%s/composer.json maps "src/../..", the project root or a directory above it, which would make '
+            . 'Rector analyse vendor/; map the directories that hold the code.',
             $project->root,
         ));
 
@@ -171,7 +203,8 @@ final class ProjectPathsTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains(sprintf(
-            '%s/composer.json maps "./", the project root or a directory above it,',
+            '%s/composer.json maps "./", the project root or a directory above it, which would make '
+            . 'Rector analyse vendor/; map the directories that hold the code.',
             $project->root,
         ));
 
@@ -239,7 +272,8 @@ final class ProjectPathsTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains(sprintf(
-            '%s/composer.json maps "/", the project root or a directory above it,',
+            '%s/composer.json maps "/", the project root or a directory above it, which would make '
+            . 'Rector analyse vendor/; map the directories that hold the code.',
             $project->root,
         ));
 

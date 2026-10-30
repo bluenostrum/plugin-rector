@@ -17,8 +17,8 @@ use Rector\RuleDoc\Contract\DocumentedRuleInterface;
 use Rector\RuleDoc\RuleDefinition;
 use SensitiveParameter;
 
+use function array_filter;
 use function array_key_exists;
-use function array_values;
 
 /**
  * The fixer for plugin-phpstan's SensitiveParameterInheritanceRule: a parameter its parent class
@@ -57,18 +57,14 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
             return $ancestors;
         }
 
-        foreach ($classReflection->getParents() as $parent) {
-            if (! $parent->hasNativeMethod($methodName)) {
-                continue;
-            }
+        $parents = array_filter(
+            $classReflection->getParents(),
+            static fn (ClassReflection $parent): bool => $parent->hasNativeMethod($methodName)
+                && ! $parent->getNativeMethod($methodName)->isPrivate(),
+        );
 
-            $parentMethod = $parent->getNativeMethod($methodName);
-
-            if ($parentMethod->isPrivate()) {
-                continue;
-            }
-
-            $ancestors[] = $parentMethod;
+        foreach ($parents as $parent) {
+            $ancestors[] = $parent->getNativeMethod($methodName);
         }
 
         return $ancestors;
@@ -148,25 +144,20 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
             return null;
         }
 
-        $ancestors = $this->ancestorMethods($classReflection, $this->getName($node));
-
-        if ($ancestors === []) {
-            return null;
-        }
-
+        $ancestors  = $this->ancestorMethods($classReflection, $this->getName($node));
         $hasChanged = false;
+        $position   = 0;
 
-        foreach (array_values($node->params) as $position => $param) {
-            if ($this->phpAttributeAnalyzer->hasPhpAttribute($param, SensitiveParameter::class)) {
-                continue;
+        foreach ($node->params as $param) {
+            if (
+                ! $this->phpAttributeAnalyzer->hasPhpAttribute($param, SensitiveParameter::class)
+                && $this->isMarkedByAncestor($ancestors, $position)
+            ) {
+                $this->sensitiveParameterMarker->mark($param);
+                $hasChanged = true;
             }
 
-            if (! $this->isMarkedByAncestor($ancestors, $position)) {
-                continue;
-            }
-
-            $this->sensitiveParameterMarker->mark($param);
-            $hasChanged = true;
+            ++$position;
         }
 
         return $hasChanged ? $node : null;

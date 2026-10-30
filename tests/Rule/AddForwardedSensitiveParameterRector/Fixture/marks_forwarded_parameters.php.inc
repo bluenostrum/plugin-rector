@@ -38,6 +38,11 @@ function marksCapturedByClosures(string $captured, string $arrowCaptured): array
     return [$later, $arrow];
 }
 
+function marksAfterAMarkedParameter(#[\SensitiveParameter] string $pin, string $password): string
+{
+    return password_hash($pin, PASSWORD_DEFAULT) . password_hash($password, PASSWORD_DEFAULT);
+}
+
 final class MarksForwardedParameters
 {
     public function __construct(private readonly MarksVault $vault)
@@ -102,6 +107,12 @@ string $arrowCaptured): array
     $arrow = static fn (): string => password_hash($arrowCaptured, PASSWORD_DEFAULT);
 
     return [$later, $arrow];
+}
+
+function marksAfterAMarkedParameter(#[\SensitiveParameter] string $pin, #[\SensitiveParameter]
+string $password): string
+{
+    return password_hash($pin, PASSWORD_DEFAULT) . password_hash($password, PASSWORD_DEFAULT);
 }
 
 final class MarksForwardedParameters

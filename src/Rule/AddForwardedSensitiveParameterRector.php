@@ -36,9 +36,7 @@ use function array_any;
 use function array_key_exists;
 use function array_key_last;
 use function array_slice;
-use function array_values;
 use function function_exists;
-use function in_array;
 use function is_string;
 use function method_exists;
 
@@ -114,26 +112,7 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             return true;
         }
 
-        if ($callee instanceof FunctionReflection) {
-            $functionName = $callee->getName();
-
-            if (! $callee->isBuiltin() || ! function_exists($functionName)) {
-                return false;
-            }
-
-            return $this->isNativelyMarked(new ReflectionFunction($functionName)->getParameters(), $parameter);
-        }
-
-        $declaringClass = $callee->getDeclaringClass();
-
-        if (! $declaringClass->isBuiltin() || ! method_exists($declaringClass->getName(), $callee->getName())) {
-            return false;
-        }
-
-        return $this->isNativelyMarked(
-            new ReflectionMethod($declaringClass->getName(), $callee->getName())->getParameters(),
-            $parameter,
-        );
+        return $this->isNativelyMarked($this->nativeParameters($callee), $parameter);
     }
 
     /** A callee with several signatures counts a parameter as sensitive when any of them marks it. */
@@ -162,7 +141,7 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
      *
      * @param array<Node>          $nodes
      * @param array<string, Param> $unmarked
-     * @param list<string>         $shadowed
+     * @param array<Param>         $shadowed
      */
     private function markForwarded(array $nodes, array &$unmarked, array $shadowed): bool
     {
@@ -178,11 +157,9 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             if ($subNode instanceof Closure || $subNode instanceof ArrowFunction) {
                 $body = $subNode instanceof Closure ? $subNode->stmts : [$subNode->expr];
 
-                if ($this->markForwarded($body, $unmarked, $this->parameterNames($subNode))) {
+                if ($this->markForwarded($body, $unmarked, $subNode->params)) {
                     $hasChanged = true;
                 }
-
-                return NodeVisitor::DONT_TRAVERSE_CHILDREN;
             }
 
             if ($subNode instanceof FunctionLike || $subNode instanceof ClassLike) {
@@ -199,7 +176,11 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
                 return null;
             }
 
-            foreach (array_values($subNode->getArgs()) as $position => $arg) {
+            $position = -1;
+
+            foreach ($subNode->getArgs() as $arg) {
+                ++$position;
+
                 if (! $arg->value instanceof Variable || ! is_string($arg->value->name)) {
                     continue;
                 }
@@ -208,7 +189,7 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
 
                 if (
                     ! array_key_exists($name, $unmarked)
-                    || in_array($name, $shadowed, true)
+                    || array_any($shadowed, fn (Param $param): bool => $this->isName($param, $name))
                     || ! $this->landsInSensitive($callee, $arg, $position)
                 ) {
                     continue;
@@ -225,20 +206,39 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         return $hasChanged;
     }
 
-    /** @return list<string> */
-    private function parameterNames(Closure|ArrowFunction $closure): array
+    /** @return list<ReflectionParameter> none when the running PHP lacks the function */
+    private function nativeFunctionParameters(string $function): array
     {
-        $names = [];
+        return function_exists($function) ? new ReflectionFunction($function)->getParameters() : [];
+    }
 
-        foreach ($closure->params as $param) {
-            if (! $param->var instanceof Variable || ! is_string($param->var->name)) {
-                continue;
-            }
+    /**
+     * @param class-string $class
+     *
+     * @return list<ReflectionParameter> none when the running PHP lacks the method
+     */
+    private function nativeMethodParameters(string $class, string $method): array
+    {
+        return method_exists($class, $method) ? new ReflectionMethod($class, $method)->getParameters() : [];
+    }
 
-            $names[] = $param->var->name;
+    /**
+     * The parameters PHP's own reflection gives a built-in callee, which PHPStan describes without
+     * attributes; none for any other callee, whose attributes PHPStan reads.
+     *
+     * @return list<ReflectionParameter>
+     */
+    private function nativeParameters(FunctionReflection|MethodReflection $callee): array
+    {
+        if ($callee instanceof FunctionReflection) {
+            return $callee->isBuiltin() ? $this->nativeFunctionParameters($callee->getName()) : [];
         }
 
-        return $names;
+        $declaringClass = $callee->getDeclaringClass();
+
+        return $declaringClass->isBuiltin()
+            ? $this->nativeMethodParameters($declaringClass->getName(), $callee->getName())
+            : [];
     }
 
     /**
@@ -296,15 +296,11 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         $unmarked = [];
 
         foreach ($functionLike->params as $param) {
-            if (
-                ! $param->var instanceof Variable
-                || ! is_string($param->var->name)
-                || $this->phpAttributeAnalyzer->hasPhpAttribute($param, SensitiveParameter::class)
-            ) {
+            if ($this->phpAttributeAnalyzer->hasPhpAttribute($param, SensitiveParameter::class)) {
                 continue;
             }
 
-            $unmarked[$param->var->name] = $param;
+            $unmarked[$this->getName($param)] = $param;
         }
 
         return $unmarked;

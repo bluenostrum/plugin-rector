@@ -28,9 +28,10 @@ use function ltrim;
 use function rtrim;
 use function str_contains;
 use function str_ends_with;
-use function strlen;
 use function strpbrk;
+use function strrev;
 use function strrpos;
+use function strspn;
 use function substr;
 
 /**
@@ -144,8 +145,7 @@ final class AddDollarEndOnlyModifierRector extends AbstractRector implements Doc
             return false;
         }
 
-        $beforeDollar = substr($body, 0, -1);
-        $backslashes  = strlen($beforeDollar) - strlen(rtrim($beforeDollar, '\\'));
+        $backslashes = strspn(strrev(substr($body, 0, -1)), '\\');
 
         return $backslashes % 2 === 0;
     }

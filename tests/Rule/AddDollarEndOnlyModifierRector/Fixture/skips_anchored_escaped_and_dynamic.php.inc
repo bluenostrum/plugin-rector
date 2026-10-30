@@ -16,6 +16,10 @@ final class SkipsAnchoredEscapedAndDynamic
         preg_match('/^\d+\z/', $value);
         preg_match('/^\d+$/m', $value);
         preg_match('/price \$/', $value);
+        preg_match('/\$/', $value);
+        preg_match('/^a$ /', $value);
+        preg_match('/^a$$', $value);
+        SkipsValidator::regex($value, '/^a$/');
         preg_match('/^\d+/', $value);
         preg_match('/^' . $suffix . '$/', $value);
         preg_match(self::NAME_PATTERN, $value);
@@ -23,6 +27,13 @@ final class SkipsAnchoredEscapedAndDynamic
         Assert::string($value, '/^a$/');
         Assert::regex('/^a$/', $value);
         $callable = preg_match(...);
+    }
+}
+
+final class SkipsValidator
+{
+    public static function regex(string $value, string $pattern): void
+    {
     }
 }
 
