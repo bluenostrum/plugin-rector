@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f27082df829c4f1eb028a5757e4ca914",
+    "content-hash": "9f7b8714d7fae93d0e940b7445e69443",
     "packages": [
         {
             "name": "phpstan/phpstan",
@@ -948,16 +948,16 @@
         },
         {
             "name": "bluenostrum/plugin-captainhook",
-            "version": "1.1.0",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-captainhook.git",
-                "reference": "573b39197b92d23385433fb1b85cf81a5a1cc974"
+                "reference": "07da346328d1b132bade287cf3d30793dde19ea8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-captainhook/zipball/573b39197b92d23385433fb1b85cf81a5a1cc974",
-                "reference": "573b39197b92d23385433fb1b85cf81a5a1cc974",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-captainhook/zipball/07da346328d1b132bade287cf3d30793dde19ea8",
+                "reference": "07da346328d1b132bade287cf3d30793dde19ea8",
                 "shasum": ""
             },
             "require": {
@@ -1022,10 +1022,10 @@
             ],
             "description": "Shared git hooks and check, ci, pre-commit and pre-push pipelines for bluenostrum repositories",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-captainhook/tree/1.1.0",
+                "source": "https://github.com/bluenostrum/plugin-captainhook/tree/1.3.0",
                 "issues": "https://github.com/bluenostrum/plugin-captainhook/issues"
             },
-            "time": "2026-10-30T16:21:07+00:00"
+            "time": "2026-10-30T17:02:39+00:00"
         },
         {
             "name": "bluenostrum/plugin-infection",
