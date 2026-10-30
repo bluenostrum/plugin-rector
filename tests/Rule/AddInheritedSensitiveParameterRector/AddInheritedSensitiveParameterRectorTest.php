@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests\Rule\AddInheritedSensitiveParameterRector;
 
+use Bluenostrum\Rector\Rule\AddInheritedSensitiveParameterRector;
 use Override;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Rector\Testing\PHPUnit\AbstractRectorTestCase;
@@ -13,6 +15,7 @@ use function assert;
 use function basename;
 use function glob;
 
+#[CoversClass(AddInheritedSensitiveParameterRector::class)]
 final class AddInheritedSensitiveParameterRectorTest extends AbstractRectorTestCase
 {
     #[Override]

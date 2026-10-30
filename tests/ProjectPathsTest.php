@@ -7,6 +7,7 @@ namespace Bluenostrum\Rector\Tests;
 use Bluenostrum\Rector\ProjectPaths;
 use JsonException;
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use RuntimeException;
 
 use function sprintf;
 
+#[CoversClass(ProjectPaths::class)]
 final class ProjectPathsTest extends TestCase
 {
     /** @return iterable<string, array{string}> */

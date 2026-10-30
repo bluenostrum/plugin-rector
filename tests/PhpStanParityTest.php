@@ -24,6 +24,7 @@ use PHPStan\Analyser\Error;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 
@@ -63,6 +64,7 @@ use function unlink;
  *
  * @extends RuleTestCase<NoCastFunctionRule|NoInheritedAssertCallRule|NoIsNullRule|NoStringInterpolationRule|RequiredDollarEndOnlyRule|SensitiveParameterForwardingRule|SensitiveParameterInheritanceRule>
  */
+#[CoversNamespace('Bluenostrum\Rector\Rule')]
 final class PhpStanParityTest extends RuleTestCase
 {
     private const string LEFT_TO_PHPSTAN = '// left to PHPStan';

@@ -6,6 +6,7 @@ namespace Bluenostrum\Rector\Tests;
 
 use Bluenostrum\Rector\Preset;
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ use function chdir;
 use function getcwd;
 use function sprintf;
 
+#[CoversClass(Preset::class)]
 final class PresetTest extends TestCase
 {
     /**
