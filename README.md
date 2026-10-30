@@ -22,8 +22,9 @@ composer require --dev bluenostrum/plugin-rector
 
 ## Usage
 
-`Preset::configure()` returns Rector's config builder with the shared sets, rules and skips. The
-repository adds what is its own: paths, cache, and skips for its own files.
+`Preset::for(__DIR__)` is a repository's whole configuration: the shared sets, rules and skips,
+over paths read from its `composer.json`. The repository adds only the skips that are its own,
+fixtures among them.
 
 ```php
 <?php
@@ -32,24 +33,31 @@ declare(strict_types=1);
 
 use Bluenostrum\Rector\Preset;
 
-return Preset::configure()
-    ->withPaths([
-        __DIR__ . '/src',
-        __DIR__ . '/tests',
-    ])
-    ->withRootFiles()
-    ->withCache(__DIR__ . '/var/rector')
+return Preset::for(__DIR__)
     ->withSkip([
         __DIR__ . '/tests/Fixture/*',
     ]);
 ```
 
-- Call `withPaths()` before `withRootFiles()`: `withPaths()` replaces the path list, so the root
-  files added before it are lost.
+`for()` analyses:
+
+- every `psr-4`, `psr-0`, `classmap` and `files` entry of `autoload` and `autoload-dev`, absolute
+  ones as they are, and `bin/`, `config/` and `public/`; each once and only if it exists;
+- the PHP files in the repository root (`withRootFiles()`);
+
+and caches under `var/rector`. `exclude-from-classmap` entries are skipped. It refuses a
+`composer.json` that maps the root itself (`""` or `./`, which would bring `vendor/` in), one
+whose paths all are missing, and a run from any directory but the repository root, since Rector
+reads the root files, the PHP version and the installed packages from where it runs.
+
+- Do not call `withPaths()` on the result: it replaces the path list, the root files with it.
 - Do not call `withPhpSets()`: the preset already does, and Rector refuses a second call. The PHP
   version comes from the repository's `composer.json`.
 - `withSkip()` and `withRules()` add to the preset's; nothing a repository passes removes a
   preset rule except a skip.
+
+`Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
+paths, root files and cache.
 
 ## What the preset enables
 

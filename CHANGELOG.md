@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-10-30
+
+### Added
+
+- `Preset::for($root)`, a repository's whole Rector configuration: `Preset::configure()`'s sets, rules and skips over every `psr-4`, `psr-0`, `classmap` and `files` entry of the `composer.json` `autoload` and `autoload-dev` sections and the `bin/`, `config/` and `public/` directories that exist, the root files, and a cache under `var/rector`; `exclude-from-classmap` entries are skipped. A repository's `rector.php` shrinks to `Preset::for(__DIR__)` and the skips that are its own, fixtures included.
+- `Preset::for()` refuses a run from any directory but `$root`, a `composer.json` mapping the root itself, one whose paths all are missing, and invalid JSON, each with a `RuntimeException` naming the cause.
+
 ## [1.1.0] - 2026-10-29
 
 ### Added
@@ -26,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/bluenostrum/plugin-rector/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/bluenostrum/plugin-rector/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/bluenostrum/plugin-rector/releases/tag/1.0.0

@@ -16,12 +16,18 @@ use Rector\Configuration\RectorConfigBuilder;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\NoSetupWithParentCallOverrideRector;
 use Rector\Symfony\Symfony40\Rector\MethodCall\ContainerBuilderCompileEnvArgumentRector;
+use RuntimeException;
+
+use function getcwd;
+use function realpath;
+use function sprintf;
 
 /**
  * The Rector configuration every bluenostrum repository shares.
  *
- * It sets the rules and leaves the paths to the consumer: withPaths() replaces the path list, so
- * a consumer calls withPaths(), then withRootFiles() and withCache(), on the returned builder.
+ * for() is the whole configuration of a repository: the rules, and the paths, root files and
+ * cache read from its composer.json and layout, so a rector.php adds only the skips that are its
+ * own. configure() is the rules alone, for a consumer that sets the rest.
  * withPhpSets() is called here and Rector allows it once, so a consumer must not call it again.
  */
 final class Preset
@@ -66,5 +72,43 @@ final class Preset
                 PreferPHPUnitThisCallRector::class,
                 ContainerBuilderCompileEnvArgumentRector::class,
             ]);
+    }
+
+    /**
+     * The configuration of the repository at $root: configure()'s rules over the paths
+     * ProjectPaths reads from its composer.json, the root files, and a cache under var/rector;
+     * exclude-from-classmap entries are skipped. Fixtures are the repository's own to skip.
+     *
+     * Rector reads the root files, the PHP version and the installed packages from its working
+     * directory, so $root must be that directory; a run from anywhere else is refused rather than
+     * configured from two projects. withPaths() replaces the path list and the root files with it,
+     * so a consumer must not call it on the result; withSkip() adds to the skips.
+     */
+    public static function for(string $root): RectorConfigBuilder
+    {
+        $resolvedRoot = realpath($root);
+
+        if ($resolvedRoot === false) {
+            throw new RuntimeException(sprintf('Preset::for() configures %s, which does not exist.', $root));
+        }
+
+        $workingDirectory = getcwd();
+
+        if ($workingDirectory === false || realpath($workingDirectory) !== $resolvedRoot) {
+            throw new RuntimeException(sprintf(
+                'Preset::for() configures %s, but Rector runs from %s and reads the root files, PHP version '
+                . 'and packages from there; run it from the project root.',
+                $root,
+                $workingDirectory === false ? 'an unknown directory' : $workingDirectory,
+            ));
+        }
+
+        $paths = ProjectPaths::of($root);
+
+        return self::configure()
+            ->withPaths($paths->paths())
+            ->withRootFiles()
+            ->withCache($root . '/var/rector')
+            ->withSkip($paths->excluded());
     }
 }

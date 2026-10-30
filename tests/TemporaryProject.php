@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bluenostrum\Rector\Tests;
+
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use SplFileInfo;
+
+use function bin2hex;
+use function dirname;
+use function file_put_contents;
+use function is_dir;
+use function json_encode;
+use function mkdir;
+use function random_bytes;
+use function realpath;
+use function rmdir;
+use function sprintf;
+use function sys_get_temp_dir;
+use function unlink;
+
+use const JSON_THROW_ON_ERROR;
+
+/**
+ * A throwaway project directory for the Preset and ProjectPaths tests, removed with the object. Its
+ * composer.json carries the PHP requirement Rector's withPhpSets() reads.
+ */
+final readonly class TemporaryProject
+{
+    private const array REQUIRE = ['php' => '^8.5'];
+
+    public string $root;
+
+    public function __construct()
+    {
+        $directory = sprintf('%s/plugin-rector-project-%s', sys_get_temp_dir(), bin2hex(random_bytes(8)));
+        mkdir($directory);
+
+        $root = realpath($directory);
+
+        if ($root === false) {
+            throw new RuntimeException(sprintf('Could not resolve %s.', $directory));
+        }
+
+        $this->root = $root;
+    }
+
+    public function __destruct()
+    {
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->root, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($entries as $entry) {
+            if (! $entry instanceof SplFileInfo) {
+                continue;
+            }
+
+            $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+
+        rmdir($this->root);
+    }
+
+    /** @param array<string, mixed> $composer merged under the PHP requirement */
+    public function composer(array $composer): void
+    {
+        $this->write('composer.json', json_encode(['require' => self::REQUIRE, ...$composer], JSON_THROW_ON_ERROR));
+    }
+
+    public function write(string $file, string $content = '<?php'): void
+    {
+        $path = $this->root . '/' . $file;
+
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), recursive: true);
+        }
+
+        file_put_contents($path, $content);
+    }
+}

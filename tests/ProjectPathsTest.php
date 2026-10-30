@@ -1,0 +1,275 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bluenostrum\Rector\Tests;
+
+use Bluenostrum\Rector\ProjectPaths;
+use JsonException;
+use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+use function sprintf;
+
+final class ProjectPathsTest extends TestCase
+{
+    /** @return iterable<string, array{string}> */
+    public static function provideRootExclusions(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'slash' => ['/'];
+        yield 'parent' => ['src/../'];
+    }
+
+    #[TestDox('Absolute autoload paths are taken as they are')]
+    public function testAbsolutePathsAreTakenAsTheyAre(): void
+    {
+        $project   = new TemporaryProject();
+        $elsewhere = new TemporaryProject();
+        $elsewhere->write('shared/A.php');
+
+        $project->composer(['autoload' => ['psr-4' => ['Shared\\' => $elsewhere->root . '/shared/']]]);
+
+        Assert::assertSame([$elsewhere->root . '/shared'], ProjectPaths::of($project->root)->paths());
+    }
+
+    #[TestDox('Dot segments are collapsed, so an entry is analysed once under the path it names')]
+    public function testCollapsesDotSegments(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer(['autoload' => ['psr-4' => ['Acme\\' => ['src/../lib/', './lib//./']]]]);
+        $project->write('lib/A.php');
+
+        Assert::assertSame([$project->root . '/lib'], ProjectPaths::of($project->root)->paths());
+    }
+
+    #[TestDox('Every autoload and autoload-dev entry and the conventional directories are analysed, each once and only if it exists')]
+    public function testDerivesEveryExistingEntryOnce(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => [
+                'psr-4' => ['Acme\\' => 'src/', 'Acme\\Lib\\' => ['./lib', 'src']],
+                'psr-0' => ['Legacy_' => 'legacy\\'],
+                'classmap' => ['generated/', 'missing/'],
+                'files' => ['helpers.php'],
+            ],
+            'autoload-dev' => [
+                'psr-4' => ['Acme\\Tests\\' => 'tests/'],
+            ],
+        ]);
+
+        $files = [
+            'src/A.php',
+            'lib/B.php',
+            'legacy/C.php',
+            'generated/D.php',
+            'helpers.php',
+            'tests/ETest.php',
+            'bin/console',
+            'public/index.php',
+        ];
+
+        foreach ($files as $file) {
+            $project->write($file);
+        }
+
+        Assert::assertSame(
+            [
+                $project->root . '/src',
+                $project->root . '/lib',
+                $project->root . '/legacy',
+                $project->root . '/generated',
+                $project->root . '/helpers.php',
+                $project->root . '/tests',
+                $project->root . '/bin',
+                $project->root . '/public',
+            ],
+            ProjectPaths::of($project->root)->paths(),
+        );
+    }
+
+    #[TestDox('exclude-from-classmap entries become skips under the root, a leading slash included')]
+    public function testExcludeFromClassmapEntriesAreExcluded(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => [
+                'psr-4' => ['Acme\\' => 'src/'],
+                'exclude-from-classmap' => ['/src/Generated/', 'src/Legacy'],
+            ],
+        ]);
+        $project->write('src/A.php');
+
+        Assert::assertSame(
+            [$project->root . '/src/Generated', $project->root . '/src/Legacy'],
+            ProjectPaths::of($project->root)->excluded(),
+        );
+    }
+
+    #[TestDox('exclude-from-classmap entries of autoload-dev are skipped too')]
+    public function testExcludesAutoloadDevEntries(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
+            'autoload-dev' => [
+                'psr-4' => ['Acme\\Tests\\' => 'tests/'],
+                'exclude-from-classmap' => ['tests/Fixture/'],
+            ],
+        ]);
+        $project->write('src/A.php');
+
+        Assert::assertSame([$project->root . '/tests/Fixture'], ProjectPaths::of($project->root)->excluded());
+    }
+
+    #[TestDox('Entries of an unexpected shape are ignored, not fatal')]
+    public function testIgnoresEntriesOfAnUnexpectedShape(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => [
+                'psr-4' => ['Acme\\' => ['dir' => 'src/', 'bad' => 42]],
+                'classmap' => ['key' => 'lib/', 'other' => null],
+                'files' => 'not-a-list',
+            ],
+        ]);
+        $project->write('src/A.php');
+        $project->write('lib/B.php');
+
+        Assert::assertSame(
+            [$project->root . '/src', $project->root . '/lib'],
+            ProjectPaths::of($project->root)->paths(),
+        );
+    }
+
+    #[TestDox('An entry climbing above the project root is refused, however it gets there')]
+    public function testRefusesAnEntryAboveTheRoot(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/../..']]]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf(
+            '%s/composer.json maps "src/../..", the project root or a directory above it,',
+            $project->root,
+        ));
+
+        ProjectPaths::of($project->root);
+    }
+
+    #[TestDox('An entry mapping the project root is refused, as Rector would analyse vendor/ with it')]
+    public function testRefusesAnEntryMappingTheRoot(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer(['autoload' => ['psr-0' => ['' => './']]]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf(
+            '%s/composer.json maps "./", the project root or a directory above it,',
+            $project->root,
+        ));
+
+        ProjectPaths::of($project->root);
+    }
+
+    #[DataProvider('provideRootExclusions')]
+    #[TestDox('An exclude-from-classmap entry naming the project root is refused, as it would skip everything')]
+    public function testRefusesAnExclusionOfTheRoot(string $pattern): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => [
+                'psr-4' => ['Acme\\' => 'src/'],
+                'exclude-from-classmap' => [$pattern],
+            ],
+        ]);
+        $project->write('src/A.php');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf(
+            '%s/composer.json excludes "%s", the project root or a directory above it, from the classmap',
+            $project->root,
+            $pattern,
+        ));
+
+        ProjectPaths::of($project->root);
+    }
+
+    #[TestDox('A composer.json that is not valid JSON is refused, naming the file and keeping the cause')]
+    public function testRefusesInvalidJson(): void
+    {
+        $project = new TemporaryProject();
+        $project->write('composer.json', '{');
+
+        try {
+            ProjectPaths::of($project->root);
+            Assert::fail('No exception was thrown.');
+        } catch (RuntimeException $runtimeException) {
+            Assert::assertSame(
+                sprintf('%s/composer.json is not valid JSON.', $project->root),
+                $runtimeException->getMessage(),
+            );
+            Assert::assertInstanceOf(JsonException::class, $runtimeException->getPrevious());
+        }
+    }
+
+    #[TestDox('A composer.json that is not a JSON object is refused')]
+    public function testRefusesNonObjectJson(): void
+    {
+        $project = new TemporaryProject();
+        $project->write('composer.json', '"text"');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf('%s/composer.json is not a JSON object.', $project->root));
+
+        ProjectPaths::of($project->root);
+    }
+
+    #[TestDox('An absolute entry of the filesystem root is refused like a relative one of the project root')]
+    public function testRefusesTheFilesystemRoot(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer(['autoload' => ['classmap' => ['/']]]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf(
+            '%s/composer.json maps "/", the project root or a directory above it,',
+            $project->root,
+        ));
+
+        ProjectPaths::of($project->root);
+    }
+
+    #[TestDox('A project without a readable composer.json is refused')]
+    public function testRequiresAComposerJson(): void
+    {
+        $project = new TemporaryProject();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf(
+            'No readable composer.json in %s to read the paths from.',
+            $project->root,
+        ));
+
+        ProjectPaths::of($project->root);
+    }
+
+    #[TestDox('A project whose autoload paths all are missing is refused, as Rector would have nothing to analyse')]
+    public function testRequiresAnExistingPath(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains(sprintf(
+            '%s/composer.json declares no autoload path that exists, so Rector has nothing to analyse.',
+            $project->root,
+        ));
+
+        ProjectPaths::of($project->root);
+    }
+}
