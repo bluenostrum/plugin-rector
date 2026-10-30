@@ -17,6 +17,7 @@
     "require-dev": {
         "ext-xdebug": "*",
         "bluenostrum/plugin-captainhook": "^1.0.2",
+        "bluenostrum/plugin-phpcs": "^1.10",
         "bluenostrum/plugin-phpstan": "^1.27",
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",
@@ -30,6 +31,11 @@
         "webmozart/assert": "^2.5"
     },
     "repositories": [
+        {
+            "name": "plugin-phpcs",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-phpcs"
+        },
         {
             "name": "plugin-captainhook",
             "type": "vcs",

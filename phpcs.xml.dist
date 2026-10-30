@@ -7,11 +7,7 @@
     <arg name="extensions" value="php"/>
 
     <!-- coding standard -->
-    <rule ref="Doctrine" />
-
-    <!-- Recommended replacements -->
-    <rule ref="SlevomatCodingStandard.TypeHints.DNFTypeHintFormat"/>
-    <rule ref="Generic.WhiteSpace.LanguageConstructSpacing"/>
+    <rule ref="Bluenostrum" />
 
     <!-- Paths to check -->
     <file>src</file>

@@ -42,7 +42,8 @@ Iterate with the scoped composer scripts, then run `vendor/bin/bluenostrum-dev p
 ## Development Standards
 
 - PHP 8.5.12+ with strict types
-- Doctrine Coding Standard compliance
-- PHPStan level max with 100% type coverage, Psalm level 1
+- The `Bluenostrum` coding standard of `bluenostrum/plugin-phpcs`
+- PHPStan level max with the shared rules of `bluenostrum/plugin-phpstan` (its `extension.neon` brings the type-coverage extension) and 100% type coverage, Psalm level 1
+- Rector from this package's own `Preset`
 - All overriding methods use the `#[Override]` attribute
 - Commit messages follow Conventional Commits; no AI credit in commits (enforced by the `commit-msg` hook from `bluenostrum/plugin-captainhook`)

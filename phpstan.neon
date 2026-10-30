@@ -12,4 +12,4 @@ parameters:
         return: 100
 
 includes:
-    - vendor/tomasvotruba/type-coverage/config/extension.neon
+    - vendor/bluenostrum/plugin-phpstan/extension.neon
