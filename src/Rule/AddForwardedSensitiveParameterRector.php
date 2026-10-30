@@ -64,6 +64,31 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         $this->sensitiveParameterMarker = new SensitiveParameterMarker();
     }
 
+    /**
+     * The name of the unmarked caller parameter the argument passes as is, unless the enclosing
+     * closure shadows it; null for any other argument.
+     *
+     * @param array<string, Param> $unmarked
+     * @param array<Param>         $shadowed
+     */
+    private function forwardedName(Arg $arg, array $unmarked, array $shadowed): string|null
+    {
+        if (! $arg->value instanceof Variable || ! is_string($arg->value->name)) {
+            return null;
+        }
+
+        $name = $arg->value->name;
+
+        if (
+            ! array_key_exists($name, $unmarked)
+            || array_any($shadowed, fn (Param $param): bool => $this->isName($param, $name))
+        ) {
+            return null;
+        }
+
+        return $name;
+    }
+
     /** @return array<class-string<Node>> */
     #[Override]
     public function getNodeTypes(): array
@@ -135,6 +160,44 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
     }
 
     /**
+     * Marks the unmarked parameters the call passes as is into a sensitive parameter of its callee,
+     * and removes them from $unmarked.
+     *
+     * @param array<string, Param> $unmarked
+     * @param array<Param>         $shadowed
+     */
+    private function markArguments(CallLike $call, array &$unmarked, array $shadowed): bool
+    {
+        if ($call->isFirstClassCallable()) {
+            return false;
+        }
+
+        $callee = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($call);
+
+        if ($callee === null) {
+            return false;
+        }
+
+        $hasChanged = false;
+        $position   = -1;
+
+        foreach ($call->getArgs() as $arg) {
+            ++$position;
+            $name = $this->forwardedName($arg, $unmarked, $shadowed);
+
+            if ($name === null || ! $this->landsInSensitive($callee, $arg, $position)) {
+                continue;
+            }
+
+            $this->sensitiveParameterMarker->mark($unmarked[$name]);
+            unset($unmarked[$name]);
+            $hasChanged = true;
+        }
+
+        return $hasChanged;
+    }
+
+    /**
      * Marks the unmarked parameters the nodes forward into a sensitive parameter, and removes them
      * from $unmarked. A closure or arrow function is walked with its own parameters shadowing the
      * caller's, as the PHPStan rule skips the parameters of the innermost closure only.
@@ -154,49 +217,18 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             &$hasChanged,
             $shadowed,
         ): int|null {
-            if ($subNode instanceof Closure || $subNode instanceof ArrowFunction) {
-                $body = $subNode instanceof Closure ? $subNode->stmts : [$subNode->expr];
-
-                if ($this->markForwarded($body, $unmarked, $subNode->params)) {
-                    $hasChanged = true;
-                }
+            if (
+                ($subNode instanceof Closure || $subNode instanceof ArrowFunction)
+                && $this->markForwardedInClosure($subNode, $unmarked)
+            ) {
+                $hasChanged = true;
             }
 
             if ($subNode instanceof FunctionLike || $subNode instanceof ClassLike) {
                 return NodeVisitor::DONT_TRAVERSE_CHILDREN;
             }
 
-            if (! $subNode instanceof CallLike || $subNode->isFirstClassCallable()) {
-                return null;
-            }
-
-            $callee = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($subNode);
-
-            if ($callee === null) {
-                return null;
-            }
-
-            $position = -1;
-
-            foreach ($subNode->getArgs() as $arg) {
-                ++$position;
-
-                if (! $arg->value instanceof Variable || ! is_string($arg->value->name)) {
-                    continue;
-                }
-
-                $name = $arg->value->name;
-
-                if (
-                    ! array_key_exists($name, $unmarked)
-                    || array_any($shadowed, fn (Param $param): bool => $this->isName($param, $name))
-                    || ! $this->landsInSensitive($callee, $arg, $position)
-                ) {
-                    continue;
-                }
-
-                $this->sensitiveParameterMarker->mark($unmarked[$name]);
-                unset($unmarked[$name]);
+            if ($subNode instanceof CallLike && $this->markArguments($subNode, $unmarked, $shadowed)) {
                 $hasChanged = true;
             }
 
@@ -204,6 +236,19 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         });
 
         return $hasChanged;
+    }
+
+    /**
+     * Marks the unmarked parameters the closure's body forwards, its own parameters shadowing the
+     * caller's.
+     *
+     * @param array<string, Param> $unmarked
+     */
+    private function markForwardedInClosure(Closure|ArrowFunction $closure, array &$unmarked): bool
+    {
+        $body = $closure instanceof Closure ? $closure->stmts : [$closure->expr];
+
+        return $this->markForwarded($body, $unmarked, $closure->params);
     }
 
     /** @return list<ReflectionParameter> none when the running PHP lacks the function */

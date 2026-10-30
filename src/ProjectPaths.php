@@ -80,10 +80,99 @@ final readonly class ProjectPaths
         return $composer;
     }
 
+    /**
+     * The PSR-4, PSR-0, classmap and files entries of one autoload section, in that order.
+     *
+     * @param array<mixed> $autoload
+     *
+     * @return list<string>
+     */
+    private static function declared(array $autoload): array
+    {
+        $declared = [];
+
+        foreach (['psr-4', 'psr-0'] as $standard) {
+            $namespaces = self::map($autoload[$standard] ?? null);
+
+            foreach (array_map(self::strings(...), $namespaces) as $directories) {
+                foreach ($directories as $directory) {
+                    $declared[] = $directory;
+                }
+            }
+        }
+
+        return [
+            ...$declared,
+            ...self::strings($autoload['classmap'] ?? null),
+            ...self::strings($autoload['files'] ?? null),
+        ];
+    }
+
     /** @return list<string> the exclude-from-classmap entries, as paths for withSkip() */
     public function excluded(): array
     {
         return $this->excluded;
+    }
+
+    /**
+     * The exclude-from-classmap entries of one autoload section, as paths under $root.
+     *
+     * @param array<mixed> $autoload
+     *
+     * @return list<string>
+     */
+    private static function exclusions(string $root, array $autoload): array
+    {
+        $excluded = [];
+
+        foreach (self::strings($autoload['exclude-from-classmap'] ?? null) as $pattern) {
+            $relative = self::normalised(self::slashes($pattern));
+
+            if ($relative === null) {
+                throw new RuntimeException(sprintf(
+                    '%s/composer.json excludes "%s", the project root or a directory above it, from the '
+                    . 'classmap, which would leave Rector nothing to analyse; exclude the directories themselves.',
+                    $root,
+                    $pattern,
+                ));
+            }
+
+            $excluded[] = $root . '/' . $relative;
+        }
+
+        return $excluded;
+    }
+
+    /**
+     * The declared entries, then the conventional directories, resolved under $root, each once and
+     * only if it exists.
+     *
+     * @param list<string> $declared
+     *
+     * @return list<string>
+     */
+    private static function existing(string $root, array $declared): array
+    {
+        $paths = [];
+
+        foreach ([...$declared, ...self::CONVENTIONAL_DIRECTORIES] as $entry) {
+            $path = self::resolve($root, $entry);
+
+            if (! file_exists($path)) {
+                continue;
+            }
+
+            $paths[$path] = $path;
+        }
+
+        if ($paths === []) {
+            throw new RuntimeException(sprintf(
+                '%s/composer.json declares no autoload path that exists, so Rector has nothing to analyse.',
+                $root,
+            ));
+        }
+
+        return array_values($paths);
     }
 
     /** @return array<mixed> the value when it is an array, else none */
@@ -137,62 +226,11 @@ final readonly class ProjectPaths
 
         foreach (['autoload', 'autoload-dev'] as $section) {
             $autoload = self::map($composer[$section] ?? null);
-
-            foreach (['psr-4', 'psr-0'] as $standard) {
-                $namespaces = self::map($autoload[$standard] ?? null);
-
-                foreach (array_map(self::strings(...), $namespaces) as $directories) {
-                    foreach ($directories as $directory) {
-                        $declared[] = $directory;
-                    }
-                }
-            }
-
-            $entries = [
-                ...self::strings($autoload['classmap'] ?? null),
-                ...self::strings($autoload['files'] ?? null),
-            ];
-
-            foreach ($entries as $entry) {
-                $declared[] = $entry;
-            }
-
-            foreach (self::strings($autoload['exclude-from-classmap'] ?? null) as $pattern) {
-                $relative = self::normalised(self::slashes($pattern));
-
-                if ($relative === null) {
-                    throw new RuntimeException(sprintf(
-                        '%s/composer.json excludes "%s", the project root or a directory above it, from the '
-                        . 'classmap, which would leave Rector nothing to analyse; exclude the directories themselves.',
-                        $root,
-                        $pattern,
-                    ));
-                }
-
-                $excluded[] = $root . '/' . $relative;
-            }
+            $declared = [...$declared, ...self::declared($autoload)];
+            $excluded = [...$excluded, ...self::exclusions($root, $autoload)];
         }
 
-        $paths = [];
-
-        foreach ([...$declared, ...self::CONVENTIONAL_DIRECTORIES] as $entry) {
-            $path = self::resolve($root, $entry);
-
-            if (! file_exists($path)) {
-                continue;
-            }
-
-            $paths[$path] = $path;
-        }
-
-        if ($paths === []) {
-            throw new RuntimeException(sprintf(
-                '%s/composer.json declares no autoload path that exists, so Rector has nothing to analyse.',
-                $root,
-            ));
-        }
-
-        return new self(array_values($paths), array_values(array_unique($excluded)));
+        return new self(self::existing($root, $declared), array_values(array_unique($excluded)));
     }
 
     /** @return list<string> */
