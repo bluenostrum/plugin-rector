@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1efd517f503c5d62b02d5d1f50eee270",
+    "content-hash": "9e9aada603cc8711d43d1bb55a5cb169",
     "packages": [
         {
             "name": "phpstan/phpstan",
@@ -945,6 +945,87 @@
                 }
             ],
             "time": "2024-08-03T19:31:26+00:00"
+        },
+        {
+            "name": "bluenostrum/plugin-captainhook",
+            "version": "1.0.1",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:bluenostrum/plugin-captainhook.git",
+                "reference": "dc8cb60722def6e67a0e6cd57fbf9c4c169c8739"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-captainhook/zipball/dc8cb60722def6e67a0e6cd57fbf9c4c169c8739",
+                "reference": "dc8cb60722def6e67a0e6cd57fbf9c4c169c8739",
+                "shasum": ""
+            },
+            "require": {
+                "captainhook/captainhook-phar": "^5.29",
+                "captainhook/plugin-composer": "^5.3",
+                "php": "^8.5.12",
+                "ramsey/conventional-commits": "^1.7"
+            },
+            "require-dev": {
+                "ergebnis/composer-normalize": "^2.54",
+                "phpunit/phpunit": "^13.4.4",
+                "roave/security-advisories": "dev-latest",
+                "symfony/process": "^8.1"
+            },
+            "bin": [
+                "bin/bluenostrum-pipeline"
+            ],
+            "type": "library",
+            "extra": {
+                "bluenostrum-pipeline": {
+                    "check": [
+                        "composer audit",
+                        "composer validate --strict",
+                        "composer normalize --dry-run",
+                        "composer lint",
+                        "composer phpunit"
+                    ],
+                    "watch": [
+                        "lib/",
+                        "captainhook.json",
+                        "captainhook.dev.json"
+                    ]
+                },
+                "captainhook": {
+                    "config": "captainhook.dev.json"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Bluenostrum\\CaptainHook\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint": [
+                    "@putenv XDEBUG_MODE=off",
+                    "for script in bin/bluenostrum-pipeline bin/hook-block-self-credit lib/pipeline.sh; do bash -n \"$script\" || exit; done",
+                    "php -l lib/config.php"
+                ],
+                "phpunit": [
+                    "@putenv XDEBUG_MODE=off",
+                    "phpunit --configuration phpunit.xml.dist --no-coverage"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Antonio del Olmo",
+                    "email": "adelolmo@bluenostrum.com"
+                }
+            ],
+            "description": "Shared git hooks and check, ci, pre-commit and pre-push pipelines for bluenostrum repositories",
+            "support": {
+                "source": "https://github.com/bluenostrum/plugin-captainhook/tree/1.0.1",
+                "issues": "https://github.com/bluenostrum/plugin-captainhook/issues"
+            },
+            "time": "2026-10-30T09:44:17+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpstan",

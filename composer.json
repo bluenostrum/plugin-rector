@@ -16,14 +16,12 @@
     },
     "require-dev": {
         "ext-xdebug": "*",
+        "bluenostrum/plugin-captainhook": "^1.0.1",
         "bluenostrum/plugin-phpstan": "^1.27",
-        "captainhook/captainhook-phar": "^5.29",
-        "captainhook/plugin-composer": "^5.3",
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.4",
-        "ramsey/conventional-commits": "^1.7",
         "roave/security-advisories": "dev-latest",
         "shipmonk/composer-dependency-analyser": "^1.8",
         "squizlabs/php_codesniffer": "^4.0",
@@ -32,6 +30,11 @@
         "webmozart/assert": "^2.5"
     },
     "repositories": [
+        {
+            "name": "plugin-captainhook",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-captainhook"
+        },
         {
             "name": "plugin-phpstan",
             "type": "vcs",
@@ -56,6 +59,12 @@
             "ergebnis/composer-normalize": true
         },
         "sort-packages": true
+    },
+    "extra": {
+        "captainhook": {
+            "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
+            "force-install": true
+        }
     },
     "scripts": {
         "coverage": [
