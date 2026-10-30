@@ -34,30 +34,19 @@
             }
         ]
     },
-    "post-commit": {
-        "enabled": false,
-        "actions": []
-    },
     "pre-commit": {
         "enabled": true,
         "actions": [
             {
-                "action": "composer dev:lint"
-            },
+                "action": "bin/pre-commit"
+            }
+        ]
+    },
+    "pre-push": {
+        "enabled": true,
+        "actions": [
             {
-                "action": "composer dev:phpcs"
-            },
-            {
-                "action": "composer dev:rector"
-            },
-            {
-                "action": "composer dev:phpstan"
-            },
-            {
-                "action": "composer dev:psalm"
-            },
-            {
-                "action": "composer dev:phpunit"
+                "action": "bin/pre-push"
             }
         ]
     }

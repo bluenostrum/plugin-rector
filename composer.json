@@ -30,6 +30,13 @@
         "vimeo/psalm": "^6.20",
         "webmozart/assert": "^2.5"
     },
+    "repositories": [
+        {
+            "name": "plugin-phpstan",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-phpstan"
+        }
+    ],
     "autoload": {
         "psr-4": {
             "Bluenostrum\\Rector\\": "src/"
@@ -50,37 +57,42 @@
         "sort-packages": true
     },
     "scripts": {
-        "dev:audit": "@composer audit",
-        "dev:coverage": [
+        "coverage": [
             "@putenv XDEBUG_MODE=coverage",
-            "php vendor/bin/phpunit --configuration phpunit.xml.dist"
+            "php -d memory_limit=2G vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-html var/coverage"
         ],
-        "dev:fix": [
+        "fix": [
             "@putenv XDEBUG_MODE=off",
             "rector process",
-            "@dev:phpcbf"
+            "@phpcbf"
         ],
-        "dev:lint": "parallel-lint ./src",
-        "dev:phpcbf": "phpcbf",
-        "dev:phpcs": "phpcs -s --colors",
-        "dev:phpstan": "phpstan analyse --memory-limit 2G",
-        "dev:phpunit": "php vendor/bin/phpunit --configuration phpunit.xml.dist --no-coverage",
-        "dev:psalm": "psalm --config psalm.xml",
-        "dev:rector": "rector process --dry-run",
-        "dev:test": [
+        "lint": [
             "@putenv XDEBUG_MODE=off",
-            "@dev:audit",
-            "@dev:lint",
-            "@dev:phpcs",
-            "@dev:rector",
-            "@dev:phpstan",
-            "@dev:psalm",
-            "@dev:phpunit"
+            "parallel-lint ./src"
+        ],
+        "phpcbf": [
+            "@putenv XDEBUG_MODE=off",
+            "php -d memory_limit=1G vendor/bin/phpcbf"
+        ],
+        "phpcs": [
+            "@putenv XDEBUG_MODE=off",
+            "php -d memory_limit=1G vendor/bin/phpcs -s --colors --cache"
+        ],
+        "phpstan": [
+            "@putenv XDEBUG_MODE=off",
+            "phpstan analyse --memory-limit 2G"
+        ],
+        "phpunit": [
+            "@putenv XDEBUG_MODE=off",
+            "phpunit --configuration phpunit.xml.dist --no-coverage"
+        ],
+        "psalm": [
+            "@putenv XDEBUG_MODE=off",
+            "psalm --config psalm.xml"
+        ],
+        "rector": [
+            "@putenv XDEBUG_MODE=off",
+            "rector process --dry-run"
         ]
-    },
-    "repositories": [{
-        "name": "plugin-phpstan",
-        "type": "vcs",
-        "url": "https://github.com/bluenostrum/plugin-phpstan"
-    }]
+    }
 }

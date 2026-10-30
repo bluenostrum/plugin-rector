@@ -1,4 +1,4 @@
-name: composer dev:test
+name: bin/ci
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }} • composer dev:test
+    name: PHP ${{ matrix.php }} • bin/ci
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -78,4 +78,4 @@ jobs:
         env:
           APP_ENV: test
           APP_DEBUG: false
-        run: composer dev:test
+        run: bin/ci
