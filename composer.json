@@ -16,7 +16,7 @@
     },
     "require-dev": {
         "ext-xdebug": "*",
-        "bluenostrum/plugin-captainhook": "^1.0.1",
+        "bluenostrum/plugin-captainhook": "^1.0.2",
         "bluenostrum/plugin-phpstan": "^1.27",
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",

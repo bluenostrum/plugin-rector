@@ -46,7 +46,7 @@
       "Bash(rector process:*)",
       "Bash(tail:*)",
       "Bash(tree:*)",
-      "Bash(vendor/bin/bluenostrum-pipeline:*)",
+      "Bash(vendor/bin/bluenostrum-dev:*)",
       "Bash(vendor/bin/phpcbf:*)",
       "Bash(vendor/bin/phpcs:*)",
       "Bash(vendor/bin/phpstan:*)",
