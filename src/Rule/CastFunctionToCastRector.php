@@ -29,19 +29,19 @@ use function count;
  */
 final class CastFunctionToCastRector extends AbstractRector implements DocumentedRuleInterface
 {
+    /** @return array<class-string<Node>> */
+    #[Override]
+    public function getNodeTypes(): array
+    {
+        return [FuncCall::class];
+    }
+
     #[Override]
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition('Change intval(), floatval(), strval() and boolval() to type casts', [
             new CodeSample('intval($value);', '(int) $value;'),
         ]);
-    }
-
-    /** @return array<class-string<Node>> */
-    #[Override]
-    public function getNodeTypes(): array
-    {
-        return [FuncCall::class];
     }
 
     #[Override]

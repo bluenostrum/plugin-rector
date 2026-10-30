@@ -66,6 +66,13 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         $this->sensitiveParameterMarker = new SensitiveParameterMarker();
     }
 
+    /** @return array<class-string<Node>> */
+    #[Override]
+    public function getNodeTypes(): array
+    {
+        return [ClassMethod::class, Function_::class];
+    }
+
     #[Override]
     public function getRuleDefinition(): RuleDefinition
     {
@@ -90,27 +97,62 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         );
     }
 
-    /** @return array<class-string<Node>> */
-    #[Override]
-    public function getNodeTypes(): array
+    /** @param list<ReflectionParameter> $nativeParameters */
+    private function isNativelyMarked(array $nativeParameters, ParameterReflection $parameter): bool
     {
-        return [ClassMethod::class, Function_::class];
+        return array_any(
+            $nativeParameters,
+            static fn (ReflectionParameter $nativeParameter): bool => $nativeParameter->getName()
+                === $parameter->getName()
+                && $nativeParameter->getAttributes(SensitiveParameter::class) !== [],
+        );
     }
 
-    #[Override]
-    public function refactor(Node $node): ClassMethod|Function_|null
+    private function isSensitive(FunctionReflection|MethodReflection $callee, ParameterReflection $parameter): bool
     {
-        if (! $node instanceof ClassMethod && ! $node instanceof Function_) {
-            return null;
+        if ($this->sensitiveParameterMarker->isMarked($parameter)) {
+            return true;
         }
 
-        $unmarked = $this->unmarkedParameters($node);
+        if ($callee instanceof FunctionReflection) {
+            $functionName = $callee->getName();
 
-        if ($unmarked === [] || $node->stmts === null) {
-            return null;
+            if (! $callee->isBuiltin() || ! function_exists($functionName)) {
+                return false;
+            }
+
+            return $this->isNativelyMarked(new ReflectionFunction($functionName)->getParameters(), $parameter);
         }
 
-        return $this->markForwarded($node->stmts, $unmarked, []) ? $node : null;
+        $declaringClass = $callee->getDeclaringClass();
+
+        if (! $declaringClass->isBuiltin() || ! method_exists($declaringClass->getName(), $callee->getName())) {
+            return false;
+        }
+
+        return $this->isNativelyMarked(
+            new ReflectionMethod($declaringClass->getName(), $callee->getName())->getParameters(),
+            $parameter,
+        );
+    }
+
+    /** A callee with several signatures counts a parameter as sensitive when any of them marks it. */
+    private function landsInSensitive(FunctionReflection|MethodReflection $callee, Arg $arg, int $position): bool
+    {
+        foreach ($callee->getVariants() as $parametersAcceptor) {
+            $parameters = $this->parametersFor($parametersAcceptor->getParameters(), $arg, $position);
+
+            if (
+                array_any(
+                    $parameters,
+                    fn (ParameterReflection $parameter): bool => $this->isSensitive($callee, $parameter),
+                )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -199,84 +241,6 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         return $names;
     }
 
-    /** @return array<string, Param> */
-    private function unmarkedParameters(ClassMethod|Function_ $functionLike): array
-    {
-        $unmarked = [];
-
-        foreach ($functionLike->params as $param) {
-            if (
-                ! $param->var instanceof Variable
-                || ! is_string($param->var->name)
-                || $this->phpAttributeAnalyzer->hasPhpAttribute($param, SensitiveParameter::class)
-            ) {
-                continue;
-            }
-
-            $unmarked[$param->var->name] = $param;
-        }
-
-        return $unmarked;
-    }
-
-    /** A callee with several signatures counts a parameter as sensitive when any of them marks it. */
-    private function landsInSensitive(FunctionReflection|MethodReflection $callee, Arg $arg, int $position): bool
-    {
-        foreach ($callee->getVariants() as $parametersAcceptor) {
-            $parameters = $this->parametersFor($parametersAcceptor->getParameters(), $arg, $position);
-
-            if (
-                array_any(
-                    $parameters,
-                    fn (ParameterReflection $parameter): bool => $this->isSensitive($callee, $parameter),
-                )
-            ) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function isSensitive(FunctionReflection|MethodReflection $callee, ParameterReflection $parameter): bool
-    {
-        if ($this->sensitiveParameterMarker->isMarked($parameter)) {
-            return true;
-        }
-
-        if ($callee instanceof FunctionReflection) {
-            $functionName = $callee->getName();
-
-            if (! $callee->isBuiltin() || ! function_exists($functionName)) {
-                return false;
-            }
-
-            return $this->isNativelyMarked(new ReflectionFunction($functionName)->getParameters(), $parameter);
-        }
-
-        $declaringClass = $callee->getDeclaringClass();
-
-        if (! $declaringClass->isBuiltin() || ! method_exists($declaringClass->getName(), $callee->getName())) {
-            return false;
-        }
-
-        return $this->isNativelyMarked(
-            new ReflectionMethod($declaringClass->getName(), $callee->getName())->getParameters(),
-            $parameter,
-        );
-    }
-
-    /** @param list<ReflectionParameter> $nativeParameters */
-    private function isNativelyMarked(array $nativeParameters, ParameterReflection $parameter): bool
-    {
-        return array_any(
-            $nativeParameters,
-            static fn (ReflectionParameter $nativeParameter): bool => $nativeParameter->getName()
-                === $parameter->getName()
-                && $nativeParameter->getAttributes(SensitiveParameter::class) !== [],
-        );
-    }
-
     /**
      * The callee parameters the argument lands in: a named argument its namesake, a spread every
      * parameter from its position on, an argument past the end the variadic parameter.
@@ -308,5 +272,41 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         }
 
         return [$parameters[$last]];
+    }
+
+    #[Override]
+    public function refactor(Node $node): ClassMethod|Function_|null
+    {
+        if (! $node instanceof ClassMethod && ! $node instanceof Function_) {
+            return null;
+        }
+
+        $unmarked = $this->unmarkedParameters($node);
+
+        if ($unmarked === [] || $node->stmts === null) {
+            return null;
+        }
+
+        return $this->markForwarded($node->stmts, $unmarked, []) ? $node : null;
+    }
+
+    /** @return array<string, Param> */
+    private function unmarkedParameters(ClassMethod|Function_ $functionLike): array
+    {
+        $unmarked = [];
+
+        foreach ($functionLike->params as $param) {
+            if (
+                ! $param->var instanceof Variable
+                || ! is_string($param->var->name)
+                || $this->phpAttributeAnalyzer->hasPhpAttribute($param, SensitiveParameter::class)
+            ) {
+                continue;
+            }
+
+            $unmarked[$param->var->name] = $param;
+        }
+
+        return $unmarked;
     }
 }

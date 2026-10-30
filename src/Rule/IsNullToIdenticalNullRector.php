@@ -25,19 +25,19 @@ use function count;
  */
 final class IsNullToIdenticalNullRector extends AbstractRector implements DocumentedRuleInterface
 {
+    /** @return array<class-string<Node>> */
+    #[Override]
+    public function getNodeTypes(): array
+    {
+        return [FuncCall::class];
+    }
+
     #[Override]
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition('Change is_null($value) to $value === null', [
             new CodeSample('is_null($value);', '$value === null;'),
         ]);
-    }
-
-    /** @return array<class-string<Node>> */
-    #[Override]
-    public function getNodeTypes(): array
-    {
-        return [FuncCall::class];
     }
 
     #[Override]

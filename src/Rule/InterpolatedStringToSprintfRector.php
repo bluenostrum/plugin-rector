@@ -32,12 +32,20 @@ use function str_replace;
  */
 final class InterpolatedStringToSprintfRector extends AbstractRector implements DocumentedRuleInterface
 {
-    #[Override]
-    public function getRuleDefinition(): RuleDefinition
+    private function formatString(InterpolatedString $interpolatedString, string $format): String_
     {
-        return new RuleDefinition('Change string interpolation to sprintf()', [
-            new CodeSample('"Hello $name, {$user->role}";', "sprintf('Hello %s, %s', \$name, \$user->role);"),
-        ]);
+        if ($interpolatedString->getAttribute(AttributeKey::KIND) === String_::KIND_HEREDOC) {
+            return new String_($format, [
+                AttributeKey::KIND => String_::KIND_NOWDOC,
+                AttributeKey::DOC_LABEL => $interpolatedString->getAttribute(AttributeKey::DOC_LABEL),
+            ]);
+        }
+
+        $kind = preg_match('/[\x00-\x1f\x7f]/', $format) === 1
+            ? String_::KIND_DOUBLE_QUOTED
+            : String_::KIND_SINGLE_QUOTED;
+
+        return new String_($format, [AttributeKey::KIND => $kind]);
     }
 
     /** @return array<class-string<Node>> */
@@ -45,6 +53,14 @@ final class InterpolatedStringToSprintfRector extends AbstractRector implements 
     public function getNodeTypes(): array
     {
         return [InterpolatedString::class];
+    }
+
+    #[Override]
+    public function getRuleDefinition(): RuleDefinition
+    {
+        return new RuleDefinition('Change string interpolation to sprintf()', [
+            new CodeSample('"Hello $name, {$user->role}";', "sprintf('Hello %s, %s', \$name, \$user->role);"),
+        ]);
     }
 
     #[Override]
@@ -77,21 +93,5 @@ final class InterpolatedStringToSprintfRector extends AbstractRector implements 
         }
 
         return new FuncCall(new Name('sprintf'), [new Arg($this->formatString($node, $format)), ...$args]);
-    }
-
-    private function formatString(InterpolatedString $interpolatedString, string $format): String_
-    {
-        if ($interpolatedString->getAttribute(AttributeKey::KIND) === String_::KIND_HEREDOC) {
-            return new String_($format, [
-                AttributeKey::KIND => String_::KIND_NOWDOC,
-                AttributeKey::DOC_LABEL => $interpolatedString->getAttribute(AttributeKey::DOC_LABEL),
-            ]);
-        }
-
-        $kind = preg_match('/[\x00-\x1f\x7f]/', $format) === 1
-            ? String_::KIND_DOUBLE_QUOTED
-            : String_::KIND_SINGLE_QUOTED;
-
-        return new String_($format, [AttributeKey::KIND => $kind]);
     }
 }

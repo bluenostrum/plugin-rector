@@ -15,6 +15,12 @@ use function glob;
 
 final class InterpolatedStringToSprintfRectorTest extends AbstractRectorTestCase
 {
+    #[Override]
+    public function provideConfigFilePath(): string
+    {
+        return __DIR__ . '/config/configured_rule.php';
+    }
+
     /** @return iterable<string, array{string}> */
     public static function provideFixtures(): iterable
     {
@@ -31,11 +37,5 @@ final class InterpolatedStringToSprintfRectorTest extends AbstractRectorTestCase
     public function testRefactorsFixture(string $filePath): void
     {
         $this->doTestFile($filePath);
-    }
-
-    #[Override]
-    public function provideConfigFilePath(): string
-    {
-        return __DIR__ . '/config/configured_rule.php';
     }
 }

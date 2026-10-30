@@ -51,7 +51,6 @@ use function spl_autoload_register;
 use function sprintf;
 use function str_contains;
 use function str_replace;
-use function strtolower;
 use function unlink;
 
 /**
@@ -82,14 +81,36 @@ final class PhpStanParityTest extends RuleTestCase
         IsNullToIdenticalNullRector::class => NoIsNullRule::class,
     ];
 
-    /**
-     * The file declaring each class of a fixture half, keyed by lowercased name.
-     *
-     * @var array<string, string>
-     */
-    private static array $classFiles = [];
-
     private string $ruleClass = NoIsNullRule::class;
+
+    #[Override]
+    protected function getRule(): Rule
+    {
+        return match ($this->ruleClass) {
+            NoCastFunctionRule::class => new NoCastFunctionRule(),
+            NoInheritedAssertCallRule::class => new NoInheritedAssertCallRule($this->createReflectionProvider()),
+            NoIsNullRule::class => new NoIsNullRule(),
+            NoStringInterpolationRule::class => new NoStringInterpolationRule(),
+            RequiredDollarEndOnlyRule::class => new RequiredDollarEndOnlyRule(),
+            SensitiveParameterForwardingRule::class => new SensitiveParameterForwardingRule($this->createReflectionProvider()),
+            SensitiveParameterInheritanceRule::class => new SensitiveParameterInheritanceRule(),
+            default => throw new LogicException(sprintf('No construction for %s.', $this->ruleClass)),
+        };
+    }
+
+    /** @return list<int> */
+    private function markedLines(string $file): array
+    {
+        $code = file_get_contents($file);
+        assert(is_string($code));
+
+        $lines = array_filter(
+            explode("\n", $code),
+            static fn (string $line): bool => str_contains($line, self::LEFT_TO_PHPSTAN),
+        );
+
+        return array_map(static fn (int $index): int => $index + 1, array_keys($lines));
+    }
 
     /**
      * Writes each fixture half to its own file under WORK_DIRECTORY, in its own sub-namespace, so
@@ -111,8 +132,10 @@ final class PhpStanParityTest extends RuleTestCase
         assert($stale !== false);
         array_map(unlink(...), $stale);
 
-        spl_autoload_register(static function (string $class): void {
-            $file = self::$classFiles[strtolower($class)] ?? null;
+        $classFiles = new FixtureClassFiles();
+
+        spl_autoload_register(static function (string $class) use ($classFiles): void {
+            $file = $classFiles->fileOf($class);
 
             if ($file === null) {
                 return;
@@ -132,15 +155,34 @@ final class PhpStanParityTest extends RuleTestCase
                 assert(is_string($content));
 
                 $halves = explode(self::SEPARATOR, $content, 2);
-                $output = count($halves) === 2 ? self::writeHalf($name, 'Output', $halves[1]) : null;
+                $output = count($halves) === 2 ? self::writeHalf($name, 'Output', $halves[1], $classFiles) : null;
 
                 yield sprintf('%s %s', $fixer, basename($fixture)) => [
                     $ruleClass,
-                    self::writeHalf($name, 'Input', $halves[0]),
+                    self::writeHalf($name, 'Input', $halves[0], $classFiles),
                     $output,
                 ];
             }
         }
+    }
+
+    /** @return list<int> */
+    private function reportedLines(string $file): array
+    {
+        $lines = array_map(
+            static fn (Error $error): int => (int) $error->getLine(),
+            $this->gatherAnalyserErrors([$file]),
+        );
+        $lines = array_values(array_unique($lines));
+        sort($lines);
+
+        return $lines;
+    }
+
+    /** @param class-string $class */
+    private static function shortName(string $class): string
+    {
+        return basename(str_replace('\\', '/', $class));
     }
 
     #[TestDox('Pairs every fixer with the plugin-phpstan rule it repairs')]
@@ -176,23 +218,12 @@ final class PhpStanParityTest extends RuleTestCase
         Assert::assertSame([], $this->reportedLines($output), 'The rule still reports the fixed code.');
     }
 
-    #[Override]
-    protected function getRule(): Rule
-    {
-        return match ($this->ruleClass) {
-            NoCastFunctionRule::class => new NoCastFunctionRule(),
-            NoInheritedAssertCallRule::class => new NoInheritedAssertCallRule($this->createReflectionProvider()),
-            NoIsNullRule::class => new NoIsNullRule(),
-            NoStringInterpolationRule::class => new NoStringInterpolationRule(),
-            RequiredDollarEndOnlyRule::class => new RequiredDollarEndOnlyRule(),
-            SensitiveParameterForwardingRule::class => new SensitiveParameterForwardingRule($this->createReflectionProvider()),
-            SensitiveParameterInheritanceRule::class => new SensitiveParameterInheritanceRule(),
-            default => throw new LogicException(sprintf('No construction for %s.', $this->ruleClass)),
-        };
-    }
-
-    private static function writeHalf(string $name, string $subNamespace, string $code): string
-    {
+    private static function writeHalf(
+        string $name,
+        string $subNamespace,
+        string $code,
+        FixtureClassFiles $classFiles,
+    ): string {
         $file = sprintf('%s/%s-%s.php', self::WORK_DIRECTORY, $name, $subNamespace);
         $code = preg_replace('/^namespace ([^;]+);/m', sprintf('namespace $1\\\\%s;', $subNamespace), $code, 1);
         assert(is_string($code));
@@ -202,42 +233,9 @@ final class PhpStanParityTest extends RuleTestCase
         preg_match_all('/^(?:(?:final|abstract|readonly) )*(?:class|interface|trait|enum) (\w+)/m', $code, $declared);
 
         foreach ($declared[1] as $className) {
-            self::$classFiles[strtolower(($namespace[1] ?? '') . '\\' . $className)] = $file;
+            $classFiles->add(($namespace[1] ?? '') . '\\' . $className, $file);
         }
 
         return $file;
-    }
-
-    /** @return list<int> */
-    private function reportedLines(string $file): array
-    {
-        $lines = array_map(
-            static fn (Error $error): int => (int) $error->getLine(),
-            $this->gatherAnalyserErrors([$file]),
-        );
-        $lines = array_values(array_unique($lines));
-        sort($lines);
-
-        return $lines;
-    }
-
-    /** @return list<int> */
-    private function markedLines(string $file): array
-    {
-        $code = file_get_contents($file);
-        assert(is_string($code));
-
-        $lines = array_filter(
-            explode("\n", $code),
-            static fn (string $line): bool => str_contains($line, self::LEFT_TO_PHPSTAN),
-        );
-
-        return array_map(static fn (int $index): int => $index + 1, array_keys($lines));
-    }
-
-    /** @param class-string $class */
-    private static function shortName(string $class): string
-    {
-        return basename(str_replace('\\', '/', $class));
     }
 }

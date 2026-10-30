@@ -40,6 +40,47 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
         $this->sensitiveParameterMarker = new SensitiveParameterMarker();
     }
 
+    /** @return list<ExtendedMethodReflection> */
+    private function ancestorMethods(ClassReflection $classReflection, string $methodName): array
+    {
+        $ancestors = [];
+
+        foreach ($classReflection->getInterfaces() as $interface) {
+            if (! $interface->hasNativeMethod($methodName)) {
+                continue;
+            }
+
+            $ancestors[] = $interface->getNativeMethod($methodName);
+        }
+
+        if ($methodName === self::CONSTRUCTOR) {
+            return $ancestors;
+        }
+
+        foreach ($classReflection->getParents() as $parent) {
+            if (! $parent->hasNativeMethod($methodName)) {
+                continue;
+            }
+
+            $parentMethod = $parent->getNativeMethod($methodName);
+
+            if ($parentMethod->isPrivate()) {
+                continue;
+            }
+
+            $ancestors[] = $parentMethod;
+        }
+
+        return $ancestors;
+    }
+
+    /** @return array<class-string<Node>> */
+    #[Override]
+    public function getNodeTypes(): array
+    {
+        return [ClassMethod::class];
+    }
+
     #[Override]
     public function getRuleDefinition(): RuleDefinition
     {
@@ -75,11 +116,23 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
         ]);
     }
 
-    /** @return array<class-string<Node>> */
-    #[Override]
-    public function getNodeTypes(): array
+    /** @param list<ExtendedMethodReflection> $ancestors */
+    private function isMarkedByAncestor(array $ancestors, int $position): bool
     {
-        return [ClassMethod::class];
+        foreach ($ancestors as $ancestor) {
+            foreach ($ancestor->getVariants() as $variant) {
+                $parameters = $variant->getParameters();
+
+                if (
+                    array_key_exists($position, $parameters)
+                    && $this->sensitiveParameterMarker->isMarked($parameters[$position])
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     #[Override]
@@ -117,58 +170,5 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
         }
 
         return $hasChanged ? $node : null;
-    }
-
-    /** @return list<ExtendedMethodReflection> */
-    private function ancestorMethods(ClassReflection $classReflection, string $methodName): array
-    {
-        $ancestors = [];
-
-        foreach ($classReflection->getInterfaces() as $interface) {
-            if (! $interface->hasNativeMethod($methodName)) {
-                continue;
-            }
-
-            $ancestors[] = $interface->getNativeMethod($methodName);
-        }
-
-        if ($methodName === self::CONSTRUCTOR) {
-            return $ancestors;
-        }
-
-        foreach ($classReflection->getParents() as $parent) {
-            if (! $parent->hasNativeMethod($methodName)) {
-                continue;
-            }
-
-            $parentMethod = $parent->getNativeMethod($methodName);
-
-            if ($parentMethod->isPrivate()) {
-                continue;
-            }
-
-            $ancestors[] = $parentMethod;
-        }
-
-        return $ancestors;
-    }
-
-    /** @param list<ExtendedMethodReflection> $ancestors */
-    private function isMarkedByAncestor(array $ancestors, int $position): bool
-    {
-        foreach ($ancestors as $ancestor) {
-            foreach ($ancestor->getVariants() as $variant) {
-                $parameters = $variant->getParameters();
-
-                if (
-                    array_key_exists($position, $parameters)
-                    && $this->sensitiveParameterMarker->isMarked($parameters[$position])
-                ) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 }

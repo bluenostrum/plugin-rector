@@ -38,6 +38,13 @@ final class InheritedAssertCallToAssertRector extends AbstractRector implements 
     ) {
     }
 
+    /** @return array<class-string<Node>> */
+    #[Override]
+    public function getNodeTypes(): array
+    {
+        return [MethodCall::class, StaticCall::class];
+    }
+
     #[Override]
     public function getRuleDefinition(): RuleDefinition
     {
@@ -69,13 +76,6 @@ final class InheritedAssertCallToAssertRector extends AbstractRector implements 
                     CODE_SAMPLE,
             ),
         ]);
-    }
-
-    /** @return array<class-string<Node>> */
-    #[Override]
-    public function getNodeTypes(): array
-    {
-        return [MethodCall::class, StaticCall::class];
     }
 
     #[Override]

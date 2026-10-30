@@ -56,52 +56,29 @@ final class AddDollarEndOnlyModifierRector extends AbstractRector implements Doc
 
     private const array BRACKET_DELIMITERS = ['(' => ')', '[' => ']', '{' => '}', '<' => '>'];
 
-    #[Override]
-    public function getRuleDefinition(): RuleDefinition
+    private function addDollarEndOnly(String_ $string): bool
     {
-        return new RuleDefinition('Add the D modifier to a regex that ends in $', [
-            new CodeSample("preg_match('/^\\d+$/', \$value);", "preg_match('/^\\d+$/D', \$value);"),
-        ]);
-    }
+        $kind = $string->getAttribute(AttributeKey::KIND);
 
-    /** @return array<class-string<Node>> */
-    #[Override]
-    public function getNodeTypes(): array
-    {
-        return [FuncCall::class, StaticCall::class, ClassConst::class];
-    }
-
-    #[Override]
-    public function refactor(Node $node): Node|null
-    {
-        $patterns = match (true) {
-            $node instanceof FuncCall => $this->functionPattern($node),
-            $node instanceof StaticCall => $this->assertPattern($node),
-            $node instanceof ClassConst => $this->constantPatterns($node),
-            default => [],
-        };
-
-        $hasChanged = false;
-
-        foreach ($patterns as $pattern) {
-            if (! $pattern instanceof String_ || ! $this->addDollarEndOnly($pattern)) {
-                continue;
-            }
-
-            $hasChanged = true;
+        if (! in_array($kind, [String_::KIND_SINGLE_QUOTED, String_::KIND_DOUBLE_QUOTED], true)) {
+            return false;
         }
 
-        return $hasChanged ? $node : null;
-    }
+        $rawValue = $string->getAttribute(AttributeKey::RAW_VALUE);
 
-    /** @return list<Expr> */
-    private function functionPattern(FuncCall $funcCall): array
-    {
-        if (! $this->isNames($funcCall, self::MATCH_FUNCTIONS) || $funcCall->isFirstClassCallable()) {
-            return [];
+        if (! is_string($rawValue) || ! $this->endsInBareDollar($string->value)) {
+            return false;
         }
 
-        return $this->patternArgument($funcCall->getArgs(), 0);
+        // Modifiers are plain letters, so the D goes before the closing quote of the source text.
+        $source = substr($rawValue, 1, -1) . 'D';
+        $quote  = $kind === String_::KIND_DOUBLE_QUOTED ? '"' : "'";
+
+        $string->value = $source;
+        $string->setAttribute(AttributeKey::RAW_VALUE, $quote . $source . $quote);
+        $string->setAttribute(AttributeKey::IS_REGULAR_PATTERN, true);
+
+        return true;
     }
 
     /** @return list<Expr> */
@@ -133,62 +110,6 @@ final class AddDollarEndOnlyModifierRector extends AbstractRector implements Doc
         }
 
         return $patterns;
-    }
-
-    /**
-     * @param array<Arg> $args
-     *
-     * @return list<Expr>
-     */
-    private function patternArgument(array $args, int $position): array
-    {
-        foreach ($args as $index => $arg) {
-            if ($arg->name instanceof Identifier) {
-                if ($arg->name->toString() === 'pattern') {
-                    return [$arg->value];
-                }
-
-                continue;
-            }
-
-            if ($index === $position && ! $arg->unpack) {
-                return [$arg->value];
-            }
-        }
-
-        return [];
-    }
-
-    private function isPatternConstant(Identifier $identifier): bool
-    {
-        $constantName = $identifier->toString();
-
-        return $constantName === 'PATTERN' || str_ends_with($constantName, '_PATTERN');
-    }
-
-    private function addDollarEndOnly(String_ $string): bool
-    {
-        $kind = $string->getAttribute(AttributeKey::KIND);
-
-        if (! in_array($kind, [String_::KIND_SINGLE_QUOTED, String_::KIND_DOUBLE_QUOTED], true)) {
-            return false;
-        }
-
-        $rawValue = $string->getAttribute(AttributeKey::RAW_VALUE);
-
-        if (! is_string($rawValue) || ! $this->endsInBareDollar($string->value)) {
-            return false;
-        }
-
-        // Modifiers are plain letters, so the D goes before the closing quote of the source text.
-        $source = substr($rawValue, 1, -1) . 'D';
-        $quote  = $kind === String_::KIND_DOUBLE_QUOTED ? '"' : "'";
-
-        $string->value = $source;
-        $string->setAttribute(AttributeKey::RAW_VALUE, $quote . $source . $quote);
-        $string->setAttribute(AttributeKey::IS_REGULAR_PATTERN, true);
-
-        return true;
     }
 
     /** The same check as RequiredDollarEndOnlyRule::endsInBareDollar(). */
@@ -227,5 +148,84 @@ final class AddDollarEndOnlyModifierRector extends AbstractRector implements Doc
         $backslashes  = strlen($beforeDollar) - strlen(rtrim($beforeDollar, '\\'));
 
         return $backslashes % 2 === 0;
+    }
+
+    /** @return list<Expr> */
+    private function functionPattern(FuncCall $funcCall): array
+    {
+        if (! $this->isNames($funcCall, self::MATCH_FUNCTIONS) || $funcCall->isFirstClassCallable()) {
+            return [];
+        }
+
+        return $this->patternArgument($funcCall->getArgs(), 0);
+    }
+
+    /** @return array<class-string<Node>> */
+    #[Override]
+    public function getNodeTypes(): array
+    {
+        return [FuncCall::class, StaticCall::class, ClassConst::class];
+    }
+
+    #[Override]
+    public function getRuleDefinition(): RuleDefinition
+    {
+        return new RuleDefinition('Add the D modifier to a regex that ends in $', [
+            new CodeSample("preg_match('/^\\d+$/', \$value);", "preg_match('/^\\d+$/D', \$value);"),
+        ]);
+    }
+
+    private function isPatternConstant(Identifier $identifier): bool
+    {
+        $constantName = $identifier->toString();
+
+        return $constantName === 'PATTERN' || str_ends_with($constantName, '_PATTERN');
+    }
+
+    /**
+     * @param array<Arg> $args
+     *
+     * @return list<Expr>
+     */
+    private function patternArgument(array $args, int $position): array
+    {
+        foreach ($args as $index => $arg) {
+            if ($arg->name instanceof Identifier) {
+                if ($arg->name->toString() === 'pattern') {
+                    return [$arg->value];
+                }
+
+                continue;
+            }
+
+            if ($index === $position && ! $arg->unpack) {
+                return [$arg->value];
+            }
+        }
+
+        return [];
+    }
+
+    #[Override]
+    public function refactor(Node $node): Node|null
+    {
+        $patterns = match (true) {
+            $node instanceof FuncCall => $this->functionPattern($node),
+            $node instanceof StaticCall => $this->assertPattern($node),
+            $node instanceof ClassConst => $this->constantPatterns($node),
+            default => [],
+        };
+
+        $hasChanged = false;
+
+        foreach ($patterns as $pattern) {
+            if (! $pattern instanceof String_ || ! $this->addDollarEndOnly($pattern)) {
+                continue;
+            }
+
+            $hasChanged = true;
+        }
+
+        return $hasChanged ? $node : null;
     }
 }
