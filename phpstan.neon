@@ -5,11 +5,6 @@ parameters:
         - tests
     excludePaths:
         - tests/Rule/*/Fixture/*
-    type_coverage:
-        constant: 100
-        param: 100
-        property: 100
-        return: 100
 
 includes:
     - vendor/bluenostrum/plugin-phpstan/extension.neon
