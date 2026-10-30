@@ -18,7 +18,7 @@
         "ext-xdebug": "*",
         "bluenostrum/plugin-captainhook": "^1.0.2",
         "bluenostrum/plugin-infection": "^1.0",
-        "bluenostrum/plugin-phpcs": "^1.10",
+        "bluenostrum/plugin-phpcs": "^1.11",
         "bluenostrum/plugin-phpstan": "^1.27",
         "doctrine/coding-standard": "^14.0",
         "ergebnis/composer-normalize": "^2.55",
