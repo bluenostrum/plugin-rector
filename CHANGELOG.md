@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-11-02
+
+### Changed
+
+- `CastFunctionToCastRector`, `IsNullToIdenticalNullRector` and `AddForwardedSensitiveParameterRector` read a call's arguments in a way plugin-phpstan 1.31's offset checks can verify; what they rewrite is unchanged.
+
+## [1.2.1] - 2026-10-30
+
+### Changed
+
+- The rules are split into smaller methods to stay within the complexity ceilings of the `Bluenostrum` coding standard; what they rewrite is unchanged.
+
 ## [1.2.0] - 2026-10-30
 
 ### Added
@@ -33,7 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.2.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.2.2...HEAD
+[1.2.2]: https://github.com/bluenostrum/plugin-rector/compare/1.2.1...1.2.2
+[1.2.1]: https://github.com/bluenostrum/plugin-rector/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/bluenostrum/plugin-rector/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/bluenostrum/plugin-rector/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/bluenostrum/plugin-rector/releases/tag/1.0.0
