@@ -55,7 +55,7 @@ final class InterpolatedStringToSprintfRectorTest extends AbstractRectorTestCase
 
         Assert::assertInstanceOf(FuncCall::class, $funcCall);
 
-        $format = $funcCall->getArgs()[0]->value;
+        $format = $funcCall->getArgs()[0]->value ?? null;
 
         Assert::assertInstanceOf(String_::class, $format);
         Assert::assertSame('100%% of %s', $format->value);

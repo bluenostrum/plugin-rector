@@ -10,6 +10,7 @@ function skipsBaseSettypeCallableAndSpread(string $hex, mixed $value, array $val
     settype($value, 'int'); // left to PHPStan
     $callable = strval(...);
     $spread = intval(...$values); // left to PHPStan
+    $none = intval(); // left to PHPStan
     $other = is_int($value);
 }
 

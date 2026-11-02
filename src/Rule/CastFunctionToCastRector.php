@@ -52,12 +52,13 @@ final class CastFunctionToCastRector extends AbstractRector implements Documente
         }
 
         $args = $node->getArgs();
+        $arg  = $args[0] ?? null;
 
-        if (count($args) !== 1 || $args[0]->unpack) {
+        if ($arg === null || count($args) !== 1 || $arg->unpack) {
             return null;
         }
 
-        $value = $args[0]->value;
+        $value = $arg->value;
 
         return match (true) {
             $this->isName($node, 'intval') => new Int_($value),

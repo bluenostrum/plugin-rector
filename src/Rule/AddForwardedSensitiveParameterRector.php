@@ -65,28 +65,29 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
     }
 
     /**
-     * The name of the unmarked caller parameter the argument passes as is, unless the enclosing
-     * closure shadows it; null for any other argument.
+     * The unmarked caller parameter the argument passes as is, unless the enclosing closure
+     * shadows it; null for any other argument.
      *
      * @param array<string, Param> $unmarked
      * @param array<Param>         $shadowed
      */
-    private function forwardedName(Arg $arg, array $unmarked, array $shadowed): string|null
+    private function forwardedParameter(Arg $arg, array $unmarked, array $shadowed): Param|null
     {
         if (! $arg->value instanceof Variable || ! is_string($arg->value->name)) {
             return null;
         }
 
-        $name = $arg->value->name;
+        $name      = $arg->value->name;
+        $parameter = $unmarked[$name] ?? null;
 
         if (
-            ! array_key_exists($name, $unmarked)
+            $parameter === null
             || array_any($shadowed, fn (Param $param): bool => $this->isName($param, $name))
         ) {
             return null;
         }
 
-        return $name;
+        return $parameter;
     }
 
     /** @return array<class-string<Node>> */
@@ -183,14 +184,14 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
 
         foreach ($call->getArgs() as $arg) {
             ++$position;
-            $name = $this->forwardedName($arg, $unmarked, $shadowed);
+            $parameter = $this->forwardedParameter($arg, $unmarked, $shadowed);
 
-            if ($name === null || ! $this->landsInSensitive($callee, $arg, $position)) {
+            if (! $parameter instanceof Param || ! $this->landsInSensitive($callee, $arg, $position)) {
                 continue;
             }
 
-            $this->sensitiveParameterMarker->mark($unmarked[$name]);
-            unset($unmarked[$name]);
+            $this->sensitiveParameterMarker->mark($parameter);
+            unset($unmarked[$this->getName($parameter)]);
             $hasChanged = true;
         }
 
