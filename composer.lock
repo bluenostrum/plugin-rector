@@ -1230,23 +1230,23 @@
         },
         {
             "name": "bluenostrum/plugin-phpstan",
-            "version": "1.31.1",
+            "version": "1.31.2",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpstan.git",
-                "reference": "734173981938ac19f4e9396d78f028c4cd425e1e"
+                "reference": "0e4cefe2c745b1c8be893ec1bad1e2a78bed3988"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/734173981938ac19f4e9396d78f028c4cd425e1e",
-                "reference": "734173981938ac19f4e9396d78f028c4cd425e1e",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/0e4cefe2c745b1c8be893ec1bad1e2a78bed3988",
+                "reference": "0e4cefe2c745b1c8be893ec1bad1e2a78bed3988",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.5.12",
                 "phpstan/phpstan": "^2.3",
                 "phpstan/phpstan-deprecation-rules": "^2.0",
-                "phpstan/phpstan-doctrine": "^2.0",
+                "phpstan/phpstan-doctrine": "^2.0.12",
                 "phpstan/phpstan-phpunit": "^2.1",
                 "phpstan/phpstan-strict-rules": "^2.1",
                 "phpstan/phpstan-symfony": "^2.1",
@@ -1367,10 +1367,10 @@
             ],
             "description": "Custom PHPStan rules for bluenostrum architecture enforcement",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/1.31.1",
+                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/1.31.2",
                 "issues": "https://github.com/bluenostrum/plugin-phpstan/issues"
             },
-            "time": "2026-11-02T10:37:07+00:00"
+            "time": "2026-11-02T11:03:59+00:00"
         },
         {
             "name": "captainhook/captainhook",
@@ -5028,16 +5028,16 @@
         },
         {
             "name": "phpstan/phpstan-strict-rules",
-            "version": "2.1.0",
+            "version": "2.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpstan-strict-rules.git",
-                "reference": "24ec51589f896f048d0d36de373d993b5cf71786"
+                "reference": "fe4a0afae773eedf178fab17ed9361c0061d2804"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan-strict-rules/zipball/24ec51589f896f048d0d36de373d993b5cf71786",
-                "reference": "24ec51589f896f048d0d36de373d993b5cf71786",
+                "url": "https://api.github.com/repos/phpstan/phpstan-strict-rules/zipball/fe4a0afae773eedf178fab17ed9361c0061d2804",
+                "reference": "fe4a0afae773eedf178fab17ed9361c0061d2804",
                 "shasum": ""
             },
             "require": {
@@ -5074,9 +5074,9 @@
             ],
             "support": {
                 "issues": "https://github.com/phpstan/phpstan-strict-rules/issues",
-                "source": "https://github.com/phpstan/phpstan-strict-rules/tree/2.1.0"
+                "source": "https://github.com/phpstan/phpstan-strict-rules/tree/2.1.1"
             },
-            "time": "2026-10-01T21:30:37+00:00"
+            "time": "2026-11-02T08:16:15+00:00"
         },
         {
             "name": "phpstan/phpstan-symfony",
