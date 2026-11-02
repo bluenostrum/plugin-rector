@@ -15,7 +15,6 @@
         "rector/rector": "^2.8"
     },
     "require-dev": {
-        "ext-xdebug": "*",
         "bluenostrum/plugin-captainhook": "^1.3",
         "bluenostrum/plugin-infection": "^1.1",
         "bluenostrum/plugin-phpcs": "^1.12",
