@@ -19,7 +19,7 @@
         "bluenostrum/plugin-captainhook": "^1.3",
         "bluenostrum/plugin-infection": "^1.1",
         "bluenostrum/plugin-phpcs": "^1.12",
-        "bluenostrum/plugin-phpstan": "^1.30",
+        "bluenostrum/plugin-phpstan": "^1.31",
         "ergebnis/composer-normalize": "^2.55",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.4",
