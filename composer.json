@@ -25,7 +25,7 @@
         "roave/security-advisories": "dev-latest",
         "shipmonk/composer-dependency-analyser": "^1.8",
         "symfony/process": "^8.1",
-        "vimeo/psalm": "^6.20.5",
+        "vimeo/psalm": "^7.0.0",
         "webmozart/assert": "^2.5"
     },
     "repositories": [
