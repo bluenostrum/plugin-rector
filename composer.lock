@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "618e68d5cf9fedfa68d86e3671b821bd",
+    "content-hash": "39142915c6bcae37bb976770eac9fa71",
     "packages": [
         {
             "name": "phpstan/phpstan",
@@ -1230,16 +1230,16 @@
         },
         {
             "name": "bluenostrum/plugin-phpstan",
-            "version": "1.31.2",
+            "version": "1.32.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpstan.git",
-                "reference": "0e4cefe2c745b1c8be893ec1bad1e2a78bed3988"
+                "reference": "720f802a7880a6eb99f49fd327df849483209d40"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/0e4cefe2c745b1c8be893ec1bad1e2a78bed3988",
-                "reference": "0e4cefe2c745b1c8be893ec1bad1e2a78bed3988",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/720f802a7880a6eb99f49fd327df849483209d40",
+                "reference": "720f802a7880a6eb99f49fd327df849483209d40",
                 "shasum": ""
             },
             "require": {
@@ -1259,17 +1259,31 @@
                 "bluenostrum/plugin-phpcs": "^1.12",
                 "bluenostrum/plugin-rector": "^1.2.1",
                 "doctrine/orm": "^3.7",
-                "ergebnis/composer-normalize": "^2.52",
+                "ergebnis/composer-normalize": "^2.56",
+                "nette/neon": "^4.0",
                 "nikic/php-parser": "^5.9",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
-                "phpunit/phpunit": "^13.4.4",
+                "phpunit/phpunit": "^13.4.6",
                 "roave/security-advisories": "dev-latest",
                 "shipmonk/composer-dependency-analyser": "^1.8",
-                "vimeo/psalm": "^6.19"
+                "vimeo/psalm": "^6.20.5"
             },
             "type": "phpstan-extension",
             "extra": {
                 "bluenostrum-dev": {
+                    "check": [
+                        "composer audit",
+                        "composer validate --strict",
+                        "composer normalize --dry-run",
+                        "composer lint",
+                        "composer deps",
+                        "composer phpcs",
+                        "composer rector",
+                        "composer phpstan",
+                        "composer psalm",
+                        "composer phpunit",
+                        "composer reference"
+                    ],
                     "ci": [
                         "composer audit",
                         "composer validate --strict",
@@ -1281,6 +1295,7 @@
                         "composer phpstan",
                         "composer psalm",
                         "composer phpunit",
+                        "composer reference",
                         "composer infection"
                     ]
                 },
@@ -1319,10 +1334,12 @@
                     "@phpcbf"
                 ],
                 "infection": [
+                    "Composer\\Config::disableProcessTimeout",
                     "@putenv XDEBUG_MODE=coverage",
                     "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
                 ],
                 "infection-diff": [
+                    "Composer\\Config::disableProcessTimeout",
                     "@putenv XDEBUG_MODE=coverage",
                     "git add --intent-to-add --all -- src",
                     "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
@@ -1333,11 +1350,11 @@
                 ],
                 "phpcbf": [
                     "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=1G vendor/bin/phpcbf"
+                    "php -d memory_limit=2G vendor/bin/phpcbf"
                 ],
                 "phpcs": [
                     "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=1G vendor/bin/phpcs -s --colors --cache"
+                    "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
                 ],
                 "phpstan": [
                     "@putenv XDEBUG_MODE=off",
@@ -1354,6 +1371,10 @@
                 "rector": [
                     "@putenv XDEBUG_MODE=off",
                     "rector process --dry-run"
+                ],
+                "reference": [
+                    "@putenv XDEBUG_MODE=off",
+                    "bin/generate-configuration-reference --check"
                 ]
             },
             "license": [
@@ -1367,10 +1388,10 @@
             ],
             "description": "Custom PHPStan rules for bluenostrum architecture enforcement",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/1.31.2",
+                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/1.32.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpstan/issues"
             },
-            "time": "2026-11-02T11:03:59+00:00"
+            "time": "2026-11-02T16:37:40+00:00"
         },
         {
             "name": "captainhook/captainhook",
