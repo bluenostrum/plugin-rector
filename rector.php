@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Bluenostrum\Rector\Preset;
 
-return Preset::for(__DIR__)
-    ->withSkip([
-        __DIR__ . '/tests/Rule/*/Fixture/*',
-    ]);
+// This repository's own configuration, the same as config/rector.php gives every consumer; the
+// skips come from composer.json.
+return Preset::for(__DIR__);

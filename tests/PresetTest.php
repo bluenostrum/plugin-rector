@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests;
 
+use Bluenostrum\Rector\InvalidSettings;
 use Bluenostrum\Rector\Preset;
 use Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector;
 use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
@@ -30,12 +31,9 @@ use Rector\Symfony\Symfony40\Rector\MethodCall\ContainerBuilderCompileEnvArgumen
 use RuntimeException;
 
 use function array_diff;
-use function array_map;
 use function array_values;
 use function chdir;
 use function getcwd;
-use function is_string;
-use function realpath;
 use function sprintf;
 
 #[CoversClass(Preset::class)]
@@ -124,7 +122,7 @@ final class PresetTest extends TestCase
      * installed.json stands in for the packages withComposerBased() reads.
      */
     #[RunInSeparateProcess]
-    #[TestDox('for() applies the project paths, root files, cache and guard bootstrap, and keeps the shared skips')]
+    #[TestDox('for() applies the project paths, root files, cache and composer.json skips, and keeps the shared skips')]
     public function testForAppliesTheProjectConfiguration(): void
     {
         $project = new TemporaryProject();
@@ -134,9 +132,25 @@ final class PresetTest extends TestCase
                 'psr-4' => ['Acme\\' => 'src/'],
                 'exclude-from-classmap' => ['src/Generated'],
             ],
+            'extra' => [
+                'bluenostrum' => [
+                    'rector' => [
+                        'skip' => [
+                            ['paths' => ['src/Legacy'], 'reason' => 'Generated.'],
+                            [
+                                'rules' => [IsNullToIdenticalNullRector::class],
+                                'paths' => ['src/A.php'],
+                                'reason' => 'Kept.',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ]);
 
         $project->write('src/A.php');
+
+        $project->write('src/Legacy/B.php');
 
         $project->write('rector.php');
 
@@ -161,13 +175,39 @@ final class PresetTest extends TestCase
 
         Assert::assertContains($project->root . '/src/Generated', $skip);
 
-        Assert::assertSame(
-            [realpath(__DIR__ . '/../bootstrap.php')],
-            array_map(
-                static fn (mixed $file): string|false => is_string($file) ? realpath($file) : false,
-                SimpleParameterProvider::provideArrayParameter(Option::BOOTSTRAP_FILES),
-            ),
+        Assert::assertContains($project->root . '/src/Legacy', $skip);
+
+        Assert::assertSame([$project->root . '/src/A.php'], $skip[IsNullToIdenticalNullRector::class] ?? null);
+
+        Assert::assertSame([], SimpleParameterProvider::provideArrayParameter(Option::BOOTSTRAP_FILES));
+    }
+
+    #[RunInSeparateProcess]
+    #[TestDox('for() refuses settings that would weaken the preset, naming every problem')]
+    public function testForRefusesWeakenedSettings(): void
+    {
+        $project = new TemporaryProject();
+
+        $project->composer([
+            'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
+            'extra' => ['bluenostrum' => ['rector' => ['skip' => [['paths' => ['src']]]]]],
+        ]);
+
+        $project->write('src/A.php');
+
+        chdir($project->root);
+
+        $this->expectException(InvalidSettings::class);
+
+        $this->expectExceptionMessageIsOrContains(
+            $project->root . "/composer.json weakens the Rector configuration:\n"
+            . '- extra.bluenostrum.rector.skip[0].paths holds "src", which covers all of src/: name the files or'
+            . " directories inside it that need the skip.\n"
+            . '- extra.bluenostrum.rector.skip[0].reason must say why Rector cannot change the code there: no skip'
+            . ' goes without one.',
         );
+
+        Preset::for($project->root);
     }
 
     #[TestDox('for() refuses a root that does not exist, naming it rather than the working directory')]

@@ -26,9 +26,11 @@ use function sprintf;
  * The Rector configuration every bluenostrum repository shares.
  *
  * for() is the whole configuration of a repository: the rules, and the paths, root files and
- * cache read from its composer.json and layout, so a rector.php adds only the skips that are its
- * own. configure() is the rules alone, for a consumer that sets the rest.
- * withPhpSets() is called here and Rector allows it once, so a consumer must not call it again.
+ * cache read from its composer.json and layout, with the skips its composer.json sets under
+ * extra.bluenostrum.rector. The package's rector.php returns it for the project Rector runs in;
+ * no repository writes a rector.php of its own. configure() is the rules alone, for a consumer
+ * that sets the rest. withPhpSets() is called here and Rector allows it once, so a consumer must
+ * not call it again.
  */
 final class Preset
 {
@@ -78,15 +80,16 @@ final class Preset
     }
 
     /**
-     * The configuration of the repository at $root: configure()'s rules over the paths
-     * ProjectPaths reads from its composer.json, the root files, and a cache under var/rector;
-     * exclude-from-classmap entries are skipped. Fixtures are the repository's own to skip.
+     * The configuration of the repository at $root: configure()'s rules over the paths Project
+     * reads from its composer.json, the root files, a cache under var/rector, and the skips of
+     * exclude-from-classmap and extra.bluenostrum.rector, which Settings refuses when one would
+     * leave a rule or every rule out of a whole analysed path.
      *
      * Rector reads the root files, the PHP version and the installed packages from its working
      * directory, so $root must be that directory; a run from anywhere else is refused rather than
-     * configured from two projects. withPaths() replaces the path list and the root files with it,
-     * so a consumer must not call it on the result; withSkip() adds to the skips. ConfigurationGuard,
-     * a bootstrap file, fails Rector when rector.php weakens the result.
+     * configured from two projects.
+     *
+     * @throws InvalidSettings
      */
     public static function for(string $root): RectorConfigBuilder
     {
@@ -107,13 +110,12 @@ final class Preset
             ));
         }
 
-        $paths = ProjectPaths::of($root);
+        $project = Project::at($resolvedRoot);
 
         return self::configure()
-            ->withPaths($paths->paths())
+            ->withPaths($project->paths())
             ->withRootFiles()
-            ->withCache($root . '/var/rector')
-            ->withSkip($paths->excluded())
-            ->withBootstrapFiles([__DIR__ . '/../bootstrap.php']);
+            ->withCache($resolvedRoot . '/var/rector')
+            ->withSkip([...$project->excluded(), ...Settings::of($project)]);
     }
 }

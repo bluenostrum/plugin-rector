@@ -24,17 +24,20 @@ use function sprintf;
 use function str_repeat;
 use function str_replace;
 use function str_starts_with;
+use function strlen;
+use function substr;
 
 use const JSON_THROW_ON_ERROR;
 
 /**
- * The paths Preset::for() analyses and skips, read from a project's composer.json: every PSR-4,
- * PSR-0, classmap and files entry of autoload and autoload-dev, then the conventional directories,
- * each once and only if it exists; exclude-from-classmap entries are skipped.
+ * The project Rector runs on: its composer.json, the paths Preset::for() analyses, read from it
+ * (every PSR-4, PSR-0, classmap and files entry of autoload and autoload-dev, then the
+ * conventional directories, each once and only if it exists), the exclude-from-classmap entries it
+ * skips, and its settings under extra.bluenostrum.rector.
  *
  * @internal Not part of the package's API; Preset::for() is.
  */
-final readonly class ProjectPaths
+final readonly class Project
 {
     /** Analysed whenever they exist, besides the autoload entries: entry points and configuration. */
     private const array CONVENTIONAL_DIRECTORIES = [
@@ -44,13 +47,40 @@ final readonly class ProjectPaths
     ];
 
     /**
-     * @param list<string> $paths
-     * @param list<string> $excluded
+     * @param array<mixed> $composer
+     * @param list<string> $paths    absolute
+     * @param list<string> $excluded absolute
      */
     private function __construct(
+        public string $root,
+        private array $composer,
         private array $paths,
         private array $excluded,
     ) {
+    }
+
+    public static function at(string $root): self
+    {
+        $composer = self::composer($root);
+
+        $declared = [];
+
+        $excluded = [];
+
+        foreach (['autoload', 'autoload-dev'] as $section) {
+            $autoload = self::map($composer[$section] ?? null);
+
+            $declared = [...$declared, ...self::declared($autoload)];
+
+            $excluded = [...$excluded, ...self::exclusions($root, $autoload)];
+        }
+
+        return new self(
+            $root,
+            $composer,
+            self::existing($root, $declared, self::vendor($root, $composer)),
+            array_values(array_unique($excluded)),
+        );
     }
 
     /** @return array<mixed> */
@@ -177,6 +207,11 @@ final readonly class ProjectPaths
         return array_values($paths);
     }
 
+    public function file(): string
+    {
+        return $this->root . '/composer.json';
+    }
+
     /** @return array<mixed> the value when it is an array, else none */
     private static function map(mixed $value): array
     {
@@ -221,32 +256,54 @@ final readonly class ProjectPaths
         return str_repeat('../', $climbs) . implode('/', $segments);
     }
 
-    public static function of(string $root): self
-    {
-        $composer = self::composer($root);
-
-        $declared = [];
-
-        $excluded = [];
-
-        foreach (['autoload', 'autoload-dev'] as $section) {
-            $autoload = self::map($composer[$section] ?? null);
-
-            $declared = [...$declared, ...self::declared($autoload)];
-
-            $excluded = [...$excluded, ...self::exclusions($root, $autoload)];
-        }
-
-        return new self(
-            self::existing($root, $declared, self::vendor($root, $composer)),
-            array_values(array_unique($excluded)),
-        );
-    }
-
-    /** @return list<string> */
+    /** @return list<string> absolute */
     public function paths(): array
     {
         return $this->paths;
+    }
+
+    /**
+     * A path relative to the project root, "./src/", "src/." and "src" alike, or null when it is
+     * absolute or climbs out with "..". The root itself is "".
+     */
+    public static function relative(string $path): string|null
+    {
+        $path = self::slashes($path);
+
+        if (str_starts_with($path, '/')) {
+            return null;
+        }
+
+        $segments = [];
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '..') {
+                return null;
+            }
+
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            $segments[] = $segment;
+        }
+
+        return implode('/', $segments);
+    }
+
+    /**
+     * The analysed paths relative to the root, in order; one outside the root stays absolute.
+     *
+     * @return list<string>
+     */
+    public function relativePaths(): array
+    {
+        return array_map(
+            fn (string $path): string => str_starts_with($path, $this->root . '/')
+                ? substr($path, strlen($this->root) + 1)
+                : $path,
+            $this->paths,
+        );
     }
 
     /**
@@ -272,6 +329,14 @@ final readonly class ProjectPaths
         }
 
         return $absolute ? $path : $root . '/' . $path;
+    }
+
+    /** What extra.bluenostrum.rector holds, or null when composer.json sets nothing there. */
+    public function settings(): mixed
+    {
+        $extra = self::map($this->composer['extra'] ?? null);
+
+        return self::map($extra['bluenostrum'] ?? null)[Settings::KEY] ?? null;
     }
 
     private static function slashes(string $path): string

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests;
 
-use Bluenostrum\Rector\ProjectPaths;
+use Bluenostrum\Rector\Project;
 use JsonException;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,8 +15,8 @@ use RuntimeException;
 
 use function sprintf;
 
-#[CoversClass(ProjectPaths::class)]
-final class ProjectPathsTest extends TestCase
+#[CoversClass(Project::class)]
+final class ProjectTest extends TestCase
 {
     /** @return iterable<string, array{string}> */
     public static function provideRootExclusions(): iterable
@@ -37,7 +37,7 @@ final class ProjectPathsTest extends TestCase
 
         $project->composer(['autoload' => ['psr-4' => ['Shared\\' => $elsewhere->root . '/shared/']]]);
 
-        Assert::assertSame([$elsewhere->root . '/shared'], ProjectPaths::of($project->root)->paths());
+        Assert::assertSame([$elsewhere->root . '/shared'], Project::at($project->root)->paths());
     }
 
     #[TestDox('Dot segments are collapsed, so an entry is analysed once under the path it names')]
@@ -49,7 +49,7 @@ final class ProjectPathsTest extends TestCase
 
         $project->write('lib/A.php');
 
-        Assert::assertSame([$project->root . '/lib'], ProjectPaths::of($project->root)->paths());
+        Assert::assertSame([$project->root . '/lib'], Project::at($project->root)->paths());
     }
 
     #[TestDox('Each autoload and autoload-dev entry and conventional directory is analysed once, only if it exists')]
@@ -95,7 +95,7 @@ final class ProjectPathsTest extends TestCase
                 $project->root . '/bin',
                 $project->root . '/public',
             ],
-            ProjectPaths::of($project->root)->paths(),
+            Project::at($project->root)->paths(),
         );
     }
 
@@ -115,7 +115,7 @@ final class ProjectPathsTest extends TestCase
 
         Assert::assertSame(
             [$project->root . '/src/Generated', $project->root . '/src/Legacy'],
-            ProjectPaths::of($project->root)->excluded(),
+            Project::at($project->root)->excluded(),
         );
     }
 
@@ -134,7 +134,7 @@ final class ProjectPathsTest extends TestCase
 
         $project->write('src/A.php');
 
-        Assert::assertSame([$project->root . '/tests/Fixture'], ProjectPaths::of($project->root)->excluded());
+        Assert::assertSame([$project->root . '/tests/Fixture'], Project::at($project->root)->excluded());
     }
 
     #[TestDox('exclude-from-classmap entries naming one directory are skipped once')]
@@ -153,7 +153,7 @@ final class ProjectPathsTest extends TestCase
 
         Assert::assertSame(
             [$project->root . '/src/Generated', $project->root . '/src/Legacy'],
-            ProjectPaths::of($project->root)->excluded(),
+            Project::at($project->root)->excluded(),
         );
     }
 
@@ -176,7 +176,7 @@ final class ProjectPathsTest extends TestCase
 
         Assert::assertSame(
             [$project->root . '/src', $project->root . '/lib'],
-            ProjectPaths::of($project->root)->paths(),
+            Project::at($project->root)->paths(),
         );
     }
 
@@ -191,7 +191,7 @@ final class ProjectPathsTest extends TestCase
 
         Assert::assertSame(
             [$workspace->root . '/app/../shared'],
-            ProjectPaths::of($workspace->root . '/app')->paths(),
+            Project::at($workspace->root . '/app')->paths(),
         );
     }
 
@@ -222,7 +222,7 @@ final class ProjectPathsTest extends TestCase
                 $project->root . '/vendor-patches',
                 $project->root . '/libraries/acme/tool/bootstrap.php',
             ],
-            ProjectPaths::of($project->root)->paths(),
+            Project::at($project->root)->paths(),
         );
 
         $project->composer([
@@ -233,7 +233,7 @@ final class ProjectPathsTest extends TestCase
 
         Assert::assertSame(
             [$project->root . '/src', $project->root . '/vendor/acme/tool/autoload.php'],
-            ProjectPaths::of($project->root)->paths(),
+            Project::at($project->root)->paths(),
         );
     }
 
@@ -252,7 +252,7 @@ final class ProjectPathsTest extends TestCase
             $project->root,
         ));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 
     #[TestDox('An entry mapping the project root is refused, as Rector would analyse vendor/ with it')]
@@ -270,7 +270,7 @@ final class ProjectPathsTest extends TestCase
             $project->root,
         ));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 
     #[DataProvider('provideRootExclusions')]
@@ -296,7 +296,7 @@ final class ProjectPathsTest extends TestCase
             $pattern,
         ));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 
     #[TestDox('A composer.json that is not valid JSON is refused, naming the file and keeping the cause')]
@@ -307,7 +307,7 @@ final class ProjectPathsTest extends TestCase
         $project->write('composer.json', '{');
 
         try {
-            ProjectPaths::of($project->root);
+            Project::at($project->root);
 
             Assert::fail('No exception was thrown.');
         } catch (RuntimeException $runtimeException) {
@@ -331,7 +331,7 @@ final class ProjectPathsTest extends TestCase
 
         $this->expectExceptionMessageIsOrContains(sprintf('%s/composer.json is not a JSON object.', $project->root));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 
     #[TestDox('An absolute entry of the filesystem root is refused like a relative one of the project root')]
@@ -349,7 +349,7 @@ final class ProjectPathsTest extends TestCase
             $project->root,
         ));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 
     #[TestDox('A project without a readable composer.json is refused')]
@@ -364,7 +364,7 @@ final class ProjectPathsTest extends TestCase
             $project->root,
         ));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 
     #[TestDox('A project whose autoload paths all are missing is refused, as Rector would have nothing to analyse')]
@@ -381,6 +381,6 @@ final class ProjectPathsTest extends TestCase
             $project->root,
         ));
 
-        ProjectPaths::of($project->root);
+        Project::at($project->root);
     }
 }

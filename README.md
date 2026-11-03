@@ -1,7 +1,7 @@
 # bluenostrum/plugin-rector
 
-The Rector configuration every bluenostrum repository shares, and custom Rector rules that fix
-what `bluenostrum/plugin-phpstan` reports.
+The Rector configuration every bluenostrum repository shares, the `composer rector` command that
+runs it, and custom Rector rules that fix what `bluenostrum/plugin-phpstan` reports.
 
 ## Installation
 
@@ -20,26 +20,30 @@ The package is private; declare it as a VCS repository next to `plugin-phpcs` an
 composer require --dev bluenostrum/plugin-rector
 ```
 
-## Usage
+The package is a Composer plugin; allow it in `config.allow-plugins`, and delete the repository's
+`rector.php` and its `rector` script, which the command replaces:
 
-`Preset::for(__DIR__)` is a repository's whole configuration: the shared sets, rules and skips,
-over paths read from its `composer.json`. The repository adds only the skips that are its own,
-fixtures among them.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use Bluenostrum\Rector\Preset;
-
-return Preset::for(__DIR__)
-    ->withSkip([
-        __DIR__ . '/tests/Fixture/*',
-    ]);
+```json
+"config": {
+    "allow-plugins": {
+        "bluenostrum/plugin-rector": true
+    }
+}
 ```
 
-`for()` analyses:
+## Usage
+
+```bash
+composer rector        # a dry run: fails, with the diff, when a file would change
+composer rector --fix  # rewrites the files
+```
+
+The command runs Rector from the repository root on the package's `config/rector.php`, which is
+`Preset::for()` over the repository: the shared sets, rules and skips, over the paths read from the
+repository's `composer.json`, and the repository's own skips, read from the same file. Nothing on
+the command line is the repository's, so nothing narrows the run.
+
+`Preset::for()` analyses:
 
 - every `psr-4`, `psr-0`, `classmap` and `files` entry of `autoload` and `autoload-dev`, absolute
   ones as they are, and `bin/`, `config/` and `public/`; each once, only if it exists, and never
@@ -52,55 +56,54 @@ and caches under `var/rector`. `exclude-from-classmap` entries are skipped. It r
 whose paths all are missing, and a run from any directory but the repository root, since Rector
 reads the root files, the PHP version and the installed packages from where it runs.
 
-- Do not call `withPaths()` on the result: it replaces the path list, the root files with it.
-- Do not call `withPhpSets()`: the preset already does, and Rector refuses a second call. The PHP
-  version comes from the repository's `composer.json`.
-- `withSkip()` and `withRules()` add to the preset's; nothing a repository passes removes a
-  preset rule except a skip.
+## Skips
 
-`Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
-paths, root files and cache. It carries no guard.
+What a repository must keep as it is, fixtures among it, goes under `extra.bluenostrum.rector.skip`
+in `composer.json`, one entry per reason:
 
-## The configuration guard
-
-`Preset::for()` adds the package's `bootstrap.php` as a bootstrap file; it fails Rector, before it reads a file, when the
-configuration it runs with is weaker than `Preset::for()` alone in the same repository. Rector
-reports it as a configuration error and exits with 1:
-
-```text
- [ERROR] The Rector configuration is weaker than bluenostrum/plugin-rector's:
-          - 1 of the rules bluenostrum/plugin-rector runs do not run here, among them
-         Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector: skip a rule only for the paths that
-         need it, Rule::class => [__DIR__ . '/path'].
+```json
+"extra": {
+    "bluenostrum": {
+        "rector": {
+            "skip": [
+                {
+                    "paths": ["tests/Fixture/*"],
+                    "reason": "The fixtures hold input and expected output; they are not code to rewrite."
+                },
+                {
+                    "rules": ["Rector\\Php81\\Rector\\Property\\ReadOnlyPropertyRector"],
+                    "paths": ["src/Domain/EventRecordingAggregateRoot.php"],
+                    "reason": "The promoted id must stay writable for Doctrine hydration."
+                }
+            ]
+        }
+    }
+}
 ```
 
-`ConfigurationGuard` compares every parameter Rector holds once `rector.php` is applied with
-those of `Preset::for()` applied alone to a fresh container in the same repository, so the
-reference follows the repository's PHP version and installed packages and is never out of date:
+| Field | Holds |
+|---|---|
+| `paths` | Paths or patterns, relative to the root, Rector leaves alone; a pattern matches as `withSkip()` matches it |
+| `rules` | The rule classes skipped on those paths; left out, every rule is |
+| `reason` | Why Rector cannot change the code there |
 
-- every rule of the preset runs: a rule skipped without paths, or every rule of a skipped
-  interface or parent class, is reported; more rules are fine;
-- every rule the preset runs keeps the configuration it gives it, its defaults included
-  (`withConfiguredRule()` on any of them is reported);
-- every other setting keeps its value, or is switched on where that makes Rector change more
-  (imports, `withTreatClassesAsFinal()`); the PHP version stays the one `composer.json`
-  requires; the machine's and the run's own settings (parallelism, cache, memory) are the
-  repository's;
-- the lists keep the preset's entries (paths, file extensions, polyfills), and
-  `withTypeGuardedClasses()` adds none;
-- no skip, alone or with others, leaves a rule of the preset, or every rule, out of all of a
-  path the preset analyses (`src/`, `tests/`, `config/`, a root file, any autoload path),
-  beyond what the preset's own skips leave out. Skip each rule or path only for the files or
-  directories that need it.
+The preset refuses, with every problem at once, settings that would weaken it; Rector then stops
+with a configuration error and changes nothing:
 
-Skips are judged on the files each path holds, the way Rector judges them: a path skip cleaned
-up by Rector's own `FilePathHelper` (so `./`, `//` and `..` change nothing), every skip matched by
-Rector's own `FileInfoMatcher`. A path with no PHP file has nothing to judge.
+- A skip without `reason`, or without `paths`: a rule skipped without paths no longer runs.
+- A path that is absolute, climbs out with `..`, does not exist, lies in no path the preset
+  analyses, or covers one whole (`src`, `tests/*`); a pattern starts inside a directory of an
+  analysed path (`tests/Fixture/*`, not `tests/*` or `*Fixture*`).
+- A rule that is no Rector rule class.
+- A field or setting it does not know.
 
-It costs 30 to 60 ms in the main process; the parallel workers Rector starts leave it to that
-process. What Rector reads from the command line (`--only`, paths, `--config`) comes after the
-check, and replacing the bootstrap files with `withBootstrapFiles()` removes it: both are
-`bluenostrum/plugin-captainhook`'s `doctor` to refuse.
+`Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
+paths, root files and cache.
+
+- Do not call `withPaths()` on the result of `for()`: it replaces the path list, the root files
+  with it.
+- Do not call `withPhpSets()`: the preset already does, and Rector refuses a second call. The PHP
+  version comes from the repository's `composer.json`.
 
 ## What the preset enables
 
@@ -121,7 +124,7 @@ where it is safe, and `plugin-phpstan`'s `DeclareStrictTypesRule` reports the re
 
 ## Rules
 
-Each rule fixes what a `plugin-phpstan` rule reports, so `rector process` repairs the code
+Each rule fixes what a `plugin-phpstan` rule reports, so `composer rector --fix` repairs the code
 PHPStan rejects. On code that already passes PHPStan they change nothing.
 
 | Rule | Fixes | Rewrites |
