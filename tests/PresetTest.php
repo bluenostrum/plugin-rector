@@ -128,14 +128,18 @@ final class PresetTest extends TestCase
     public function testForAppliesTheProjectConfiguration(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => 'src/'],
                 'exclude-from-classmap' => ['src/Generated'],
             ],
         ]);
+
         $project->write('src/A.php');
+
         $project->write('rector.php');
+
         $project->write('vendor/composer/installed.json', '{"packages": []}');
 
         chdir($project->root);
@@ -145,6 +149,7 @@ final class PresetTest extends TestCase
             [$project->root . '/src', $project->root . '/rector.php'],
             SimpleParameterProvider::provideArrayParameter(Option::PATHS),
         );
+
         Assert::assertSame(
             $project->root . '/var/rector',
             SimpleParameterProvider::provideStringParameter(Option::CACHE_DIR),
@@ -153,7 +158,9 @@ final class PresetTest extends TestCase
         $skip = SimpleParameterProvider::provideArrayParameter(Option::SKIP);
 
         Assert::assertContains(NoSetupWithParentCallOverrideRector::class, $skip);
+
         Assert::assertContains($project->root . '/src/Generated', $skip);
+
         Assert::assertSame(
             [realpath(__DIR__ . '/../bootstrap.php')],
             array_map(
@@ -169,6 +176,7 @@ final class PresetTest extends TestCase
         $project = new TemporaryProject();
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             'Preset::for() configures %s/missing, which does not exist.',
             $project->root,
@@ -181,12 +189,15 @@ final class PresetTest extends TestCase
     public function testForRequiresRectorToRunFromTheRoot(): void
     {
         $project = new TemporaryProject();
+
         $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]]);
 
         $workingDirectory = getcwd();
+
         Assert::assertIsString($workingDirectory);
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             'Preset::for() configures %s, but Rector runs from %s and reads the root files, PHP version and '
             . 'packages from there; run it from the project root.',

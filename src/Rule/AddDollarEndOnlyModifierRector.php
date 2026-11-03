@@ -73,10 +73,13 @@ final class AddDollarEndOnlyModifierRector extends AbstractRector implements Doc
 
         // Modifiers are plain letters, so the D goes before the closing quote of the source text.
         $source = substr($rawValue, 1, -1) . 'D';
-        $quote  = $kind === String_::KIND_DOUBLE_QUOTED ? '"' : "'";
+
+        $quote = $kind === String_::KIND_DOUBLE_QUOTED ? '"' : "'";
 
         $string->value = $source;
+
         $string->setAttribute(AttributeKey::RAW_VALUE, $quote . $source . $quote);
+
         $string->setAttribute(AttributeKey::IS_REGULAR_PATTERN, true);
 
         return true;

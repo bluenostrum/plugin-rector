@@ -196,7 +196,8 @@ final readonly class ConfigurationAudit
 
         $everyRule = $this->pathPatterns($skip);
 
-        $groups  = $this->ruleGroups($this->rulePatterns($skip));
+        $groups = $this->ruleGroups($this->rulePatterns($skip));
+
         $covered = [];
 
         foreach ($this->strings($this->reference->parameters[Option::PATHS] ?? null) as $path) {
@@ -299,6 +300,7 @@ final readonly class ConfigurationAudit
         $found = is_dir($path)
             ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS))
             : [new SplFileInfo($path)];
+
         $files = [];
 
         foreach ($found as $file) {
@@ -412,6 +414,7 @@ final readonly class ConfigurationAudit
     private function missingFrom(array $entries, array $from): array
     {
         $present = array_map(serialize(...), $from);
+
         $missing = array_filter(
             $entries,
             static fn (mixed $entry): bool => ! in_array(serialize($entry), $present, true),
@@ -538,6 +541,7 @@ final readonly class ConfigurationAudit
 
         foreach ($this->effectiveRules($this->reference->parameters) as $rule) {
             $lineage = $this->lineage($rule);
+
             $classes = array_filter(
                 array_keys($rulePatterns),
                 static fn (string $class): bool => in_array($class, $lineage, true),
@@ -549,7 +553,8 @@ final readonly class ConfigurationAudit
 
             $key = implode('|', $classes);
 
-            $rules[$key][]  = $rule;
+            $rules[$key][] = $rule;
+
             $patterns[$key] = array_merge(...array_map(
                 static fn (string $class): array => $rulePatterns[$class] ?? [],
                 $classes,
@@ -573,7 +578,8 @@ final readonly class ConfigurationAudit
     private function ruleMessages(array $parameters): array
     {
         $messages = [];
-        $missing  = array_diff($this->effectiveRules($this->reference->parameters), $this->effectiveRules($parameters));
+
+        $missing = array_diff($this->effectiveRules($this->reference->parameters), $this->effectiveRules($parameters));
 
         if ($missing !== []) {
             $messages[] = $this->summary(self::MISSING_RULES, null, $missing);

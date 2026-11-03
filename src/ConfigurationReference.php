@@ -55,9 +55,11 @@ final readonly class ConfigurationReference
     public static function isolated(callable $build): mixed
     {
         $parameters = new ReflectionProperty(SimpleParameterProvider::class, 'parameters');
-        $recreated  = new ReflectionProperty(RectorConfig::class, 'recreated');
+
+        $recreated = new ReflectionProperty(RectorConfig::class, 'recreated');
 
         $running = self::arrayOf($parameters->getValue());
+
         $created = match ($recreated->getValue()) {
             true => true,
             false => false,
@@ -66,11 +68,13 @@ final readonly class ConfigurationReference
 
         try {
             $parameters->setValue(null, []);
+
             $recreated->setValue(null, null);
 
             return $build();
         } finally {
             $parameters->setValue(null, $running);
+
             $recreated->setValue(null, $created);
         }
     }
@@ -84,6 +88,7 @@ final readonly class ConfigurationReference
     {
         return self::isolated(static function () use ($root): self {
             $container = new LazyContainerFactory()->create();
+
             Preset::for($root)($container);
 
             $parameters = self::running();

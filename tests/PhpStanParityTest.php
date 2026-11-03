@@ -114,6 +114,7 @@ final class PhpStanParityTest extends RuleTestCase
     private function markedLines(string $file): array
     {
         $code = file_get_contents($file);
+
         assert(is_string($code));
 
         $lines = array_filter(
@@ -141,6 +142,7 @@ final class PhpStanParityTest extends RuleTestCase
         }
 
         $stale = glob(self::WORK_DIRECTORY . '/*.php');
+
         assert($stale !== false);
         array_map(unlink(...), $stale);
 
@@ -160,15 +162,18 @@ final class PhpStanParityTest extends RuleTestCase
             $fixer = self::shortName($fixerClass);
 
             $fixtures = glob(sprintf('%s/Rule/%s/Fixture/*.php.inc', __DIR__, $fixer));
+
             assert($fixtures !== false && $fixtures !== []);
 
             foreach ($fixtures as $fixture) {
                 $name = sprintf('%s-%s', $fixer, basename($fixture, '.php.inc'));
 
                 $content = file_get_contents($fixture);
+
                 assert(is_string($content));
 
                 $halves = explode(self::SEPARATOR, $content, 2);
+
                 $output = count($halves) === 2 ? self::writeHalf($name, 'Output', $halves[1], $classFiles) : null;
 
                 yield sprintf('%s %s', $fixer, basename($fixture)) => [
@@ -187,7 +192,9 @@ final class PhpStanParityTest extends RuleTestCase
             static fn (Error $error): int => (int) $error->getLine(),
             $this->gatherAnalyserErrors([$file]),
         );
+
         $lines = array_values(array_unique($lines));
+
         sort($lines);
 
         return $lines;
@@ -203,12 +210,15 @@ final class PhpStanParityTest extends RuleTestCase
     public function testEveryFixerHasARule(): void
     {
         $fixers = glob(__DIR__ . '/../src/Rule/*Rector.php');
+
         assert($fixers !== false);
 
-        $fixerNames  = array_map(static fn (string $fixer): string => basename($fixer, '.php'), $fixers);
+        $fixerNames = array_map(static fn (string $fixer): string => basename($fixer, '.php'), $fixers);
+
         $pairedNames = array_map(self::shortName(...), array_keys(self::RULES));
 
         Assert::assertSame([], array_values(array_diff($fixerNames, $pairedNames)), 'A fixer has no rule in RULES.');
+
         Assert::assertSame([], array_values(array_diff($pairedNames, $fixerNames)), 'RULES names a missing fixer.');
     }
 
@@ -233,6 +243,7 @@ final class PhpStanParityTest extends RuleTestCase
         }
 
         Assert::assertNotSame([], $this->reportedLines($input), 'The rule reports nothing the fixer rewrites.');
+
         Assert::assertSame([], $this->reportedLines($output), 'The rule still reports the fixed code.');
     }
 
@@ -243,7 +254,9 @@ final class PhpStanParityTest extends RuleTestCase
         FixtureClassFiles $classFiles,
     ): string {
         $file = sprintf('%s/%s-%s.php', self::WORK_DIRECTORY, $name, $subNamespace);
+
         $code = preg_replace('/^namespace ([^;]+);/m', sprintf('namespace $1\\\\%s;', $subNamespace), $code, 1);
+
         assert(is_string($code));
         file_put_contents($file, $code);
 

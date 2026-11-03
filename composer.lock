@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "feabd2d17283419dcd013eeb38edc69b",
+    "content-hash": "0383e1aa49679f2f511f657e099bd287",
     "packages": [
         {
             "name": "phpstan/phpstan",
@@ -1092,16 +1092,16 @@
         },
         {
             "name": "bluenostrum/plugin-phpcs",
-            "version": "1.13.0",
+            "version": "1.14.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpcs.git",
-                "reference": "595dbf559db7976633940ca61da48c625f402dd0"
+                "reference": "1de11633406418d03b8e66c57c21500f872248a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/595dbf559db7976633940ca61da48c625f402dd0",
-                "reference": "595dbf559db7976633940ca61da48c625f402dd0",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/1de11633406418d03b8e66c57c21500f872248a7",
+                "reference": "1de11633406418d03b8e66c57c21500f872248a7",
                 "shasum": ""
             },
             "require": {
@@ -1225,10 +1225,10 @@
             ],
             "description": "Custom PHP_CodeSniffer rules for bluenostrum architecture enforcement",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/1.13.0",
+                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/1.14.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpcs/issues"
             },
-            "time": "2026-11-03T10:02:58+00:00"
+            "time": "2026-11-03T10:33:53+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpstan",

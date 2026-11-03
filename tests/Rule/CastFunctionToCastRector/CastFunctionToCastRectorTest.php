@@ -28,6 +28,7 @@ final class CastFunctionToCastRectorTest extends AbstractRectorTestCase
     public static function provideFixtures(): iterable
     {
         $fixtures = glob(__DIR__ . '/Fixture/*.php.inc');
+
         assert($fixtures !== false);
 
         foreach ($fixtures as $fixture) {

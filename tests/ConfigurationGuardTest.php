@@ -105,6 +105,7 @@ final class ConfigurationGuardTest extends TestCase
     private function inProject(TemporaryProject $project, callable $test): void
     {
         $workingDirectory = getcwd();
+
         Assert::assertIsString($workingDirectory);
 
         try {
@@ -112,7 +113,9 @@ final class ConfigurationGuardTest extends TestCase
                 chdir($project->root);
 
                 $container = new LazyContainerFactory()->create();
+
                 $container->import($project->root . '/rector.php');
+
                 $container->boot();
 
                 $test();
@@ -129,18 +132,28 @@ final class ConfigurationGuardTest extends TestCase
     private function project(string $configuration): TemporaryProject
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
         ]);
+
         $project->write('src/A.php', "<?php\n\nnamespace Acme;\n\nfinal class A\n{\n}\n");
+
         $project->write('src/B.php');
+
         $project->write('src/Health/LivenessProbe.php');
+
         $project->write('tests/ATest.php');
+
         $project->write('tests/BTest.php');
+
         $project->write('tests/CTest.php');
+
         $project->write('config/services.php');
+
         $project->write('vendor/composer/installed.json', '{"packages": []}');
+
         $project->write('rector.php', "<?php\n\nuse Bluenostrum\\Rector\\Preset;\n" . $configuration . "\n");
 
         return $project;
@@ -161,11 +174,13 @@ final class ConfigurationGuardTest extends TestCase
     {
         $this->inProject($this->project($configuration), function (): void {
             $running = ConfigurationReference::running();
+
             $recreated = $this->recreated();
 
             ConfigurationGuard::check(['vendor/bin/rector', 'process']);
 
             Assert::assertSame($running, ConfigurationReference::running());
+
             Assert::assertSame($recreated, $this->recreated());
         });
     }
@@ -174,8 +189,10 @@ final class ConfigurationGuardTest extends TestCase
     public function testFailsRector(): void
     {
         $project = $this->project(self::WEAKENED);
-        $plugin  = dirname(__DIR__);
-        $rector  = new Process(
+
+        $plugin = dirname(__DIR__);
+
+        $rector = new Process(
             [
                 PHP_BINARY,
                 $plugin . '/vendor/bin/rector',
@@ -187,9 +204,11 @@ final class ConfigurationGuardTest extends TestCase
             ],
             $project->root,
         );
+
         $rector->run();
 
         Assert::assertSame(1, $rector->getExitCode());
+
         Assert::assertSame(
             $this->words('[ERROR] ' . self::REPORT),
             $this->words($rector->getOutput() . $rector->getErrorOutput()),
@@ -203,6 +222,7 @@ final class ConfigurationGuardTest extends TestCase
         $recreated = new ReflectionProperty(RectorConfig::class, 'recreated');
 
         $before = $this->recreated();
+
         $recreated->setValue(null, $state);
 
         try {
@@ -211,6 +231,7 @@ final class ConfigurationGuardTest extends TestCase
             );
 
             Assert::assertSame([[], null], $inside);
+
             Assert::assertSame($state, $this->recreated());
         } finally {
             $recreated->setValue(null, $before);
@@ -224,16 +245,19 @@ final class ConfigurationGuardTest extends TestCase
 
         $this->inProject($project, function () use ($project): void {
             $running = ConfigurationReference::running();
+
             $recreated = $this->recreated();
 
             try {
                 ConfigurationReference::of($project->root . '/missing');
+
                 Assert::fail('The reference was built for a project that does not exist.');
             } catch (RuntimeException $runtimeException) {
                 Assert::assertStringEndsWith('/missing, which does not exist.', $runtimeException->getMessage());
             }
 
             Assert::assertSame($running, ConfigurationReference::running());
+
             Assert::assertSame($recreated, $this->recreated());
         });
     }
@@ -245,6 +269,7 @@ final class ConfigurationGuardTest extends TestCase
 
         $this->inProject($project, static function (): void {
             ConfigurationGuard::check(['vendor/bin/rector', 'worker', '--port', '1234']);
+
             ConfigurationGuard::check(['vendor/bin/rector', '--xdebug', 'worker', '--port', '1234']);
         });
 
@@ -261,6 +286,7 @@ final class ConfigurationGuardTest extends TestCase
     public function testReports(string $configuration, array $weakenings): void
     {
         $this->expectException(InvalidConfigurationException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             "The Rector configuration is weaker than bluenostrum/plugin-rector's:\n - %s",
             implode("\n - ", $weakenings),
@@ -275,6 +301,7 @@ final class ConfigurationGuardTest extends TestCase
     public function testReportsWhatWeakensThePreset(): void
     {
         $this->expectException(InvalidConfigurationException::class);
+
         $this->expectExceptionMessageIsOrContains(self::REPORT);
 
         $this->inProject($this->project(self::WEAKENED), static function (): void {
@@ -286,14 +313,17 @@ final class ConfigurationGuardTest extends TestCase
     public function testRequiresAWorkingDirectory(): void
     {
         $workingDirectory = getcwd();
+
         Assert::assertIsString($workingDirectory);
 
         $project = new TemporaryProject();
+
         mkdir($project->root . '/gone');
         chdir($project->root . '/gone');
         rmdir($project->root . '/gone');
 
         $this->expectException(InvalidConfigurationException::class);
+
         $this->expectExceptionMessageIsOrContains('ConfigurationGuard cannot resolve the directory Rector runs from.');
 
         try {

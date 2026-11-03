@@ -34,6 +34,7 @@ final class InterpolatedStringToSprintfRectorTest extends AbstractRectorTestCase
     public static function provideFixtures(): iterable
     {
         $fixtures = glob(__DIR__ . '/Fixture/*.php.inc');
+
         assert($fixtures !== false);
 
         foreach ($fixtures as $fixture) {
@@ -58,6 +59,7 @@ final class InterpolatedStringToSprintfRectorTest extends AbstractRectorTestCase
         $format = $funcCall->getArgs()[0]->value ?? null;
 
         Assert::assertInstanceOf(String_::class, $format);
+
         Assert::assertSame('100%% of %s', $format->value);
     }
 

@@ -90,7 +90,8 @@ final class InterpolatedStringToSprintfRector extends AbstractRector implements 
             });
 
             $format .= '%s';
-            $args[]  = new Arg($part);
+
+            $args[] = new Arg($part);
         }
 
         return new FuncCall(new Name('sprintf'), [new Arg($this->formatString($node, $format)), ...$args]);

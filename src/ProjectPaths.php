@@ -57,6 +57,7 @@ final readonly class ProjectPaths
     private static function composer(string $root): array
     {
         $file = $root . '/composer.json';
+
         $json = is_readable($file) ? file_get_contents($file) : false;
 
         if ($json === false) {
@@ -223,12 +224,16 @@ final readonly class ProjectPaths
     public static function of(string $root): self
     {
         $composer = self::composer($root);
+
         $declared = [];
+
         $excluded = [];
 
         foreach (['autoload', 'autoload-dev'] as $section) {
             $autoload = self::map($composer[$section] ?? null);
+
             $declared = [...$declared, ...self::declared($autoload)];
+
             $excluded = [...$excluded, ...self::exclusions($root, $autoload)];
         }
 

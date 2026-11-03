@@ -32,6 +32,7 @@ final class ProjectPathsTest extends TestCase
         $project = new TemporaryProject();
 
         $elsewhere = new TemporaryProject();
+
         $elsewhere->write('shared/A.php');
 
         $project->composer(['autoload' => ['psr-4' => ['Shared\\' => $elsewhere->root . '/shared/']]]);
@@ -43,7 +44,9 @@ final class ProjectPathsTest extends TestCase
     public function testCollapsesDotSegments(): void
     {
         $project = new TemporaryProject();
+
         $project->composer(['autoload' => ['psr-4' => ['Acme\\' => ['src/../lib/', './lib//./']]]]);
+
         $project->write('lib/A.php');
 
         Assert::assertSame([$project->root . '/lib'], ProjectPaths::of($project->root)->paths());
@@ -53,6 +56,7 @@ final class ProjectPathsTest extends TestCase
     public function testDerivesEveryExistingEntryOnce(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => 'src/', 'Acme\\Lib\\' => ['./lib', 'src']],
@@ -99,12 +103,14 @@ final class ProjectPathsTest extends TestCase
     public function testExcludeFromClassmapEntriesAreExcluded(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => 'src/'],
                 'exclude-from-classmap' => ['/src/Generated/', 'src/Legacy'],
             ],
         ]);
+
         $project->write('src/A.php');
 
         Assert::assertSame(
@@ -117,6 +123,7 @@ final class ProjectPathsTest extends TestCase
     public function testExcludesAutoloadDevEntries(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
             'autoload-dev' => [
@@ -124,6 +131,7 @@ final class ProjectPathsTest extends TestCase
                 'exclude-from-classmap' => ['tests/Fixture/'],
             ],
         ]);
+
         $project->write('src/A.php');
 
         Assert::assertSame([$project->root . '/tests/Fixture'], ProjectPaths::of($project->root)->excluded());
@@ -133,12 +141,14 @@ final class ProjectPathsTest extends TestCase
     public function testExcludesEachDirectoryOnce(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => 'src/'],
                 'exclude-from-classmap' => ['src/Generated', './src/Generated/', 'src/Legacy'],
             ],
         ]);
+
         $project->write('src/A.php');
 
         Assert::assertSame(
@@ -151,6 +161,7 @@ final class ProjectPathsTest extends TestCase
     public function testIgnoresEntriesOfAnUnexpectedShape(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => ['dir' => 'src/', 'bad' => 42]],
@@ -158,7 +169,9 @@ final class ProjectPathsTest extends TestCase
                 'files' => 'not-a-list',
             ],
         ]);
+
         $project->write('src/A.php');
+
         $project->write('lib/B.php');
 
         Assert::assertSame(
@@ -171,7 +184,9 @@ final class ProjectPathsTest extends TestCase
     public function testKeepsAnEntryLeavingTheRootSideways(): void
     {
         $workspace = new TemporaryProject();
+
         $workspace->write('app/composer.json', '{"autoload": {"psr-4": {"Shared\\\\": "../shared/"}}}');
+
         $workspace->write('shared/A.php');
 
         Assert::assertSame(
@@ -184,6 +199,7 @@ final class ProjectPathsTest extends TestCase
     public function testLeavesTheVendorDirectoryOut(): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => 'src/', 'Acme\\Vendored\\' => 'vendor-patches/'],
@@ -191,9 +207,13 @@ final class ProjectPathsTest extends TestCase
             ],
             'autoload-dev' => ['files' => ['vendor/acme/tool/autoload.php', 'libraries/acme/tool/bootstrap.php']],
         ]);
+
         $project->write('src/A.php');
+
         $project->write('vendor-patches/B.php');
+
         $project->write('vendor/acme/tool/autoload.php');
+
         $project->write('libraries/acme/tool/bootstrap.php');
 
         Assert::assertSame(
@@ -221,9 +241,11 @@ final class ProjectPathsTest extends TestCase
     public function testRefusesAnEntryAboveTheRoot(): void
     {
         $project = new TemporaryProject();
+
         $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/../..']]]);
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             '%s/composer.json maps "src/../..", the project root or a directory above it, which would make '
             . 'Rector analyse vendor/; map the directories that hold the code.',
@@ -237,9 +259,11 @@ final class ProjectPathsTest extends TestCase
     public function testRefusesAnEntryMappingTheRoot(): void
     {
         $project = new TemporaryProject();
+
         $project->composer(['autoload' => ['psr-0' => ['' => './']]]);
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             '%s/composer.json maps "./", the project root or a directory above it, which would make '
             . 'Rector analyse vendor/; map the directories that hold the code.',
@@ -254,15 +278,18 @@ final class ProjectPathsTest extends TestCase
     public function testRefusesAnExclusionOfTheRoot(string $pattern): void
     {
         $project = new TemporaryProject();
+
         $project->composer([
             'autoload' => [
                 'psr-4' => ['Acme\\' => 'src/'],
                 'exclude-from-classmap' => [$pattern],
             ],
         ]);
+
         $project->write('src/A.php');
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             '%s/composer.json excludes "%s", the project root or a directory above it, from the classmap',
             $project->root,
@@ -276,16 +303,19 @@ final class ProjectPathsTest extends TestCase
     public function testRefusesInvalidJson(): void
     {
         $project = new TemporaryProject();
+
         $project->write('composer.json', '{');
 
         try {
             ProjectPaths::of($project->root);
+
             Assert::fail('No exception was thrown.');
         } catch (RuntimeException $runtimeException) {
             Assert::assertSame(
                 sprintf('%s/composer.json is not valid JSON.', $project->root),
                 $runtimeException->getMessage(),
             );
+
             Assert::assertInstanceOf(JsonException::class, $runtimeException->getPrevious());
         }
     }
@@ -294,9 +324,11 @@ final class ProjectPathsTest extends TestCase
     public function testRefusesNonObjectJson(): void
     {
         $project = new TemporaryProject();
+
         $project->write('composer.json', '"text"');
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf('%s/composer.json is not a JSON object.', $project->root));
 
         ProjectPaths::of($project->root);
@@ -306,9 +338,11 @@ final class ProjectPathsTest extends TestCase
     public function testRefusesTheFilesystemRoot(): void
     {
         $project = new TemporaryProject();
+
         $project->composer(['autoload' => ['classmap' => ['/']]]);
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             '%s/composer.json maps "/", the project root or a directory above it, which would make '
             . 'Rector analyse vendor/; map the directories that hold the code.',
@@ -324,6 +358,7 @@ final class ProjectPathsTest extends TestCase
         $project = new TemporaryProject();
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             'No readable composer.json in %s to read the paths from.',
             $project->root,
@@ -336,9 +371,11 @@ final class ProjectPathsTest extends TestCase
     public function testRequiresAnExistingPath(): void
     {
         $project = new TemporaryProject();
+
         $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]]);
 
         $this->expectException(RuntimeException::class);
+
         $this->expectExceptionMessageIsOrContains(sprintf(
             '%s/composer.json declares no autoload path that exists, so Rector has nothing to analyse.',
             $project->root,

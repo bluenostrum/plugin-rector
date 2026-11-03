@@ -193,6 +193,7 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             }
 
             $this->sensitiveParameterMarker->mark($parameter);
+
             unset($unmarked[$this->getName($parameter)]);
             $hasChanged = true;
         }

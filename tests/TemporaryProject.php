@@ -38,6 +38,7 @@ final readonly class TemporaryProject
     public function __construct()
     {
         $directory = sprintf('%s/plugin-rector-project-%s', sys_get_temp_dir(), bin2hex(random_bytes(8)));
+
         mkdir($directory);
 
         $root = realpath($directory);

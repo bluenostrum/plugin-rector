@@ -52,7 +52,8 @@ final class CastFunctionToCastRector extends AbstractRector implements Documente
         }
 
         $args = $node->getArgs();
-        $arg  = $args[0] ?? null;
+
+        $arg = $args[0] ?? null;
 
         if ($arg === null || count($args) !== 1 || $arg->unpack) {
             return null;

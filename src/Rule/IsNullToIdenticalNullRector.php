@@ -52,7 +52,8 @@ final class IsNullToIdenticalNullRector extends AbstractRector implements Docume
         }
 
         $args = $node->getArgs();
-        $arg  = $args[0] ?? null;
+
+        $arg = $args[0] ?? null;
 
         if ($arg === null || count($args) !== 1) {
             return null;

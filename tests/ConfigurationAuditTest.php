@@ -164,12 +164,19 @@ final class ConfigurationAuditTest extends TestCase
     private function project(): TemporaryProject
     {
         $project = new TemporaryProject();
+
         $project->write('src/A.php');
+
         $project->write('src/Legacy/B.php');
+
         $project->write('src/notes.txt');
+
         $project->write('tests/ATest.php');
+
         $project->write('tests/Fixture/C.php');
+
         $project->write('test/D.php');
+
         $project->write('rector.php');
 
         return $project;
@@ -218,10 +225,11 @@ final class ConfigurationAuditTest extends TestCase
      */
     private function rooted(array $value, string $root): array
     {
-        $keys  = array_map(
+        $keys = array_map(
             static fn (int|string $key): int|string => is_string($key) ? str_replace(self::ROOT, $root, $key) : $key,
             array_keys($value),
         );
+
         $items = array_map(
             fn (mixed $item): mixed => match (true) {
                 is_string($item) => str_replace(self::ROOT, $root, $item),
@@ -306,11 +314,13 @@ final class ConfigurationAuditTest extends TestCase
     public function testResolvesRelativeSkipsFromTheWorkingDirectory(): void
     {
         $workingDirectory = getcwd();
+
         Assert::assertIsString($workingDirectory);
 
         $project = $this->project();
 
         $audit = new ConfigurationAudit($this->reference($project));
+
         chdir($project->root);
 
         try {

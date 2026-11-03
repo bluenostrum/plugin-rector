@@ -144,7 +144,8 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
             return null;
         }
 
-        $ancestors  = $this->ancestorMethods($classReflection, $this->getName($node));
+        $ancestors = $this->ancestorMethods($classReflection, $this->getName($node));
+
         $hasChanged = false;
 
         $position = 0;
@@ -155,6 +156,7 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
                 && $this->isMarkedByAncestor($ancestors, $position)
             ) {
                 $this->sensitiveParameterMarker->mark($param);
+
                 $hasChanged = true;
             }
 
