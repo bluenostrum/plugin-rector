@@ -1,6 +1,4 @@
 /var
 /vendor
-/phpcs.xml.dist
-/phpstan.neon
 .fixture.lock
 .claude/worktrees/
