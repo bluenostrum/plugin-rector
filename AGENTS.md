@@ -8,7 +8,7 @@ This is the shared Rector package (`bluenostrum/plugin-rector`): a preset (`Blue
 
 ## Commands
 
-A composer script runs one tool and passes arguments through (`composer phpstan -- src/Rule`): `phpstan`, `psalm`, `phpunit`, `phpcs`, `phpcbf`, `rector` (dry run), `fix` (rector then phpcbf), `lint`, `deps` (configured in `composer-dependency-analyser.php`), `coverage`, `infection` (whole tree, CI; the shared configuration of `bluenostrum/plugin-infection`, 100% MSI) and `infection-diff` (files changed against `origin/main`). Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
+A composer script runs one tool and passes arguments through (`composer phpstan -- src/Rule`): `phpstan`, `psalm`, `phpunit`, `phpcs`, `phpcbf`, `rector` (dry run), `fix` (rector then phpcbf), `lint`, `deps` (the shared configuration of `bluenostrum/plugin-dependency-analyser`, with the ignores under `extra.bluenostrum.dependency-analyser` in `composer.json`), `coverage`, `infection` (whole tree, CI; the shared configuration of `bluenostrum/plugin-infection`, 100% MSI) and `infection-diff` (files changed against `origin/main`). Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
 
 The pipelines and the git hooks come from `bluenostrum/plugin-captainhook` (`extra.captainhook.config` in `composer.json`). This repository runs the package's default pipelines, except `ci`, which `extra.bluenostrum-dev.ci` extends with `composer infection`.
 

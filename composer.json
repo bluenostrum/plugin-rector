@@ -16,6 +16,7 @@
     },
     "require-dev": {
         "bluenostrum/plugin-captainhook": "^1.3",
+        "bluenostrum/plugin-dependency-analyser": "^1.1",
         "bluenostrum/plugin-infection": "^1.1",
         "bluenostrum/plugin-phpcs": "^1.14",
         "bluenostrum/plugin-phpstan": "^1.32",
@@ -23,7 +24,6 @@
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
-        "shipmonk/composer-dependency-analyser": "^1.8",
         "symfony/process": "^8.1",
         "vimeo/psalm": "^7.0.0",
         "webmozart/assert": "^2.5"
@@ -48,6 +48,11 @@
             "name": "plugin-phpstan",
             "type": "vcs",
             "url": "https://github.com/bluenostrum/plugin-phpstan"
+        },
+        {
+            "name": "plugin-dependency-analyser",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-dependency-analyser"
         }
     ],
     "autoload": {
@@ -71,6 +76,31 @@
         "sort-packages": true
     },
     "extra": {
+        "bluenostrum": {
+            "dependency-analyser": {
+                "ignore": [
+                    {
+                        "errors": [
+                            "shadow-dependency"
+                        ],
+                        "packages": [
+                            "nikic/php-parser"
+                        ],
+                        "reason": "The rules run inside Rector, whose package bundles the parser in its own vendor/; requiring it would install a second copy."
+                    },
+                    {
+                        "errors": [
+                            "dev-dependency-in-prod"
+                        ],
+                        "packages": [
+                            "phpunit/phpunit",
+                            "webmozart/assert"
+                        ],
+                        "reason": "The PHPUnit and Webmozart rules match those classes in the refactored code and name them only through ::class, which never autoloads them."
+                    }
+                ]
+            }
+        },
         "bluenostrum-dev": {
             "ci": [
                 "composer audit",
@@ -98,7 +128,7 @@
         ],
         "deps": [
             "@putenv XDEBUG_MODE=off",
-            "composer-dependency-analyser"
+            "composer-dependency-analyser --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php"
         ],
         "fix": [
             "@putenv XDEBUG_MODE=off",
