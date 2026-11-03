@@ -32,6 +32,13 @@ use function sprintf;
  */
 final class Preset
 {
+    /** The rules skipped everywhere for every repository. */
+    private const array SKIPS = [
+        NoSetupWithParentCallOverrideRector::class,
+        PreferPHPUnitThisCallRector::class,
+        ContainerBuilderCompileEnvArgumentRector::class,
+    ];
+
     public static function configure(): RectorConfigBuilder
     {
         return RectorConfig::configure()
@@ -67,11 +74,7 @@ final class Preset
                 InterpolatedStringToSprintfRector::class,
                 IsNullToIdenticalNullRector::class,
             ])
-            ->withSkip([
-                NoSetupWithParentCallOverrideRector::class,
-                PreferPHPUnitThisCallRector::class,
-                ContainerBuilderCompileEnvArgumentRector::class,
-            ]);
+            ->withSkip(self::SKIPS);
     }
 
     /**
@@ -82,7 +85,8 @@ final class Preset
      * Rector reads the root files, the PHP version and the installed packages from its working
      * directory, so $root must be that directory; a run from anywhere else is refused rather than
      * configured from two projects. withPaths() replaces the path list and the root files with it,
-     * so a consumer must not call it on the result; withSkip() adds to the skips.
+     * so a consumer must not call it on the result; withSkip() adds to the skips. ConfigurationGuard,
+     * a bootstrap file, fails Rector when rector.php weakens the result.
      */
     public static function for(string $root): RectorConfigBuilder
     {
@@ -109,6 +113,7 @@ final class Preset
             ->withPaths($paths->paths())
             ->withRootFiles()
             ->withCache($root . '/var/rector')
-            ->withSkip($paths->excluded());
+            ->withSkip($paths->excluded())
+            ->withBootstrapFiles([__DIR__ . '/../bootstrap.php']);
     }
 }

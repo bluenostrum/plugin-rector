@@ -42,7 +42,9 @@ return Preset::for(__DIR__)
 `for()` analyses:
 
 - every `psr-4`, `psr-0`, `classmap` and `files` entry of `autoload` and `autoload-dev`, absolute
-  ones as they are, and `bin/`, `config/` and `public/`; each once and only if it exists;
+  ones as they are, and `bin/`, `config/` and `public/`; each once, only if it exists, and never
+  one in the vendor directory (`config.vendor-dir`, `vendor/` by default), whose files are the
+  dependencies' to change;
 - the PHP files in the repository root (`withRootFiles()`);
 
 and caches under `var/rector`. `exclude-from-classmap` entries are skipped. It refuses a
@@ -57,7 +59,48 @@ reads the root files, the PHP version and the installed packages from where it r
   preset rule except a skip.
 
 `Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
-paths, root files and cache.
+paths, root files and cache. It carries no guard.
+
+## The configuration guard
+
+`Preset::for()` adds the package's `bootstrap.php` as a bootstrap file; it fails Rector, before it reads a file, when the
+configuration it runs with is weaker than `Preset::for()` alone in the same repository. Rector
+reports it as a configuration error and exits with 1:
+
+```text
+ [ERROR] The Rector configuration is weaker than bluenostrum/plugin-rector's:
+          - 1 of the rules bluenostrum/plugin-rector runs do not run here, among them
+         Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector: skip a rule only for the paths that
+         need it, Rule::class => [__DIR__ . '/path'].
+```
+
+`ConfigurationGuard` compares every parameter Rector holds once `rector.php` is applied with
+those of `Preset::for()` applied alone to a fresh container in the same repository, so the
+reference follows the repository's PHP version and installed packages and is never out of date:
+
+- every rule of the preset runs: a rule skipped without paths, or every rule of a skipped
+  interface or parent class, is reported; more rules are fine;
+- every rule the preset runs keeps the configuration it gives it, its defaults included
+  (`withConfiguredRule()` on any of them is reported);
+- every other setting keeps its value, or is switched on where that makes Rector change more
+  (imports, `withTreatClassesAsFinal()`); the PHP version stays the one `composer.json`
+  requires; the machine's and the run's own settings (parallelism, cache, memory) are the
+  repository's;
+- the lists keep the preset's entries (paths, file extensions, polyfills), and
+  `withTypeGuardedClasses()` adds none;
+- no skip, alone or with others, leaves a rule of the preset, or every rule, out of all of a
+  path the preset analyses (`src/`, `tests/`, `config/`, a root file, any autoload path),
+  beyond what the preset's own skips leave out. Skip each rule or path only for the files or
+  directories that need it.
+
+Skips are judged on the files each path holds, the way Rector judges them: a path skip cleaned
+up by Rector's own `FilePathHelper` (so `./`, `//` and `..` change nothing), every skip matched by
+Rector's own `FileInfoMatcher`. A path with no PHP file has nothing to judge.
+
+It costs 30 to 60 ms in the main process; the parallel workers Rector starts leave it to that
+process. What Rector reads from the command line (`--only`, paths, `--config`) comes after the
+check, and replacing the bootstrap files with `withBootstrapFiles()` removes it: both are
+`bluenostrum/plugin-captainhook`'s `doctor` to refuse.
 
 ## What the preset enables
 

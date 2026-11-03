@@ -145,20 +145,21 @@ final readonly class ProjectPaths
 
     /**
      * The declared entries, then the conventional directories, resolved under $root, each once and
-     * only if it exists.
+     * only if it exists and lies outside $vendor: a file of a dependency that autoload-dev loads
+     * is the dependency's, not the project's to rewrite.
      *
      * @param list<string> $declared
      *
      * @return list<string>
      */
-    private static function existing(string $root, array $declared): array
+    private static function existing(string $root, array $declared, string $vendor): array
     {
         $paths = [];
 
         foreach ([...$declared, ...self::CONVENTIONAL_DIRECTORIES] as $entry) {
             $path = self::resolve($root, $entry);
 
-            if (! file_exists($path)) {
+            if (! file_exists($path) || str_starts_with($path . '/', $vendor . '/')) {
                 continue;
             }
 
@@ -230,7 +231,10 @@ final readonly class ProjectPaths
             $excluded = [...$excluded, ...self::exclusions($root, $autoload)];
         }
 
-        return new self(self::existing($root, $declared), array_values(array_unique($excluded)));
+        return new self(
+            self::existing($root, $declared, self::vendor($root, $composer)),
+            array_values(array_unique($excluded)),
+        );
     }
 
     /** @return list<string> */
@@ -290,5 +294,17 @@ final readonly class ProjectPaths
         }
 
         return $strings;
+    }
+
+    /**
+     * Composer's vendor directory under $root: config.vendor-dir, "vendor" by default.
+     *
+     * @param array<mixed> $composer
+     */
+    private static function vendor(string $root, array $composer): string
+    {
+        $configured = self::strings(self::map($composer['config'] ?? null)['vendor-dir'] ?? null);
+
+        return self::resolve($root, $configured[0] ?? 'vendor');
     }
 }

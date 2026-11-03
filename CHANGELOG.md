@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ConfigurationGuard` fails Rector, as a configuration error before it reads a file, when the configuration a repository runs it with is weaker than `Preset::for()` alone in the same repository. It compares every parameter Rector holds once `rector.php` is applied with those the preset alone gives a fresh container, built at run time so the reference follows the repository's PHP version and installed packages:
+  - every rule of the preset runs: a rule skipped without paths, or every rule of a skipped interface or parent class, is reported; more rules are fine;
+  - every rule the preset runs keeps the configuration it gives it, its defaults included;
+  - every other setting keeps its value, or is switched on where that makes Rector change more (imports, final classes); the PHP version stays the one `composer.json` requires; parallelism, cache and memory stay the repository's;
+  - the lists keep the preset's entries, and the type-guarded classes add none;
+  - no skip, alone or with others, leaves a rule of the preset, or every rule, out of all of a path the preset analyses, beyond what the preset's own skips leave out; skips are judged on the files each path holds, cleaned up and matched by Rector's own `FilePathHelper` and `FileInfoMatcher`.
+
+  `Preset::for()` registers the package's `bootstrap.php` as a bootstrap file, which only Rector's main process checks; `Preset::configure()` carries no guard.
+
+### Changed
+
+- `Preset::for()` leaves out the `autoload` and `autoload-dev` entries that point into the vendor directory (`config.vendor-dir`, `vendor/` by default), such as a `files` entry that loads a dependency's bootstrap for the tests.
+- `symfony/process` is a dev requirement, for the test that runs Rector against a weakened configuration.
+
 ## [1.2.2] - 2026-11-02
 
 ### Changed

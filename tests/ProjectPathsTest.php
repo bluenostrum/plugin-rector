@@ -179,6 +179,43 @@ final class ProjectPathsTest extends TestCase
         );
     }
 
+    #[TestDox('An entry in the vendor directory is left out, the configured one or vendor/, and a directory named alike is kept')]
+    public function testLeavesTheVendorDirectoryOut(): void
+    {
+        $project = new TemporaryProject();
+        $project->composer([
+            'autoload' => [
+                'psr-4' => ['Acme\\' => 'src/', 'Acme\\Vendored\\' => 'vendor-patches/'],
+                'classmap' => ['vendor'],
+            ],
+            'autoload-dev' => ['files' => ['vendor/acme/tool/autoload.php', 'libraries/acme/tool/bootstrap.php']],
+        ]);
+        $project->write('src/A.php');
+        $project->write('vendor-patches/B.php');
+        $project->write('vendor/acme/tool/autoload.php');
+        $project->write('libraries/acme/tool/bootstrap.php');
+
+        Assert::assertSame(
+            [
+                $project->root . '/src',
+                $project->root . '/vendor-patches',
+                $project->root . '/libraries/acme/tool/bootstrap.php',
+            ],
+            ProjectPaths::of($project->root)->paths(),
+        );
+
+        $project->composer([
+            'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
+            'autoload-dev' => ['files' => ['vendor/acme/tool/autoload.php', 'libraries/acme/tool/bootstrap.php']],
+            'config' => ['vendor-dir' => 'libraries'],
+        ]);
+
+        Assert::assertSame(
+            [$project->root . '/src', $project->root . '/vendor/acme/tool/autoload.php'],
+            ProjectPaths::of($project->root)->paths(),
+        );
+    }
+
     #[TestDox('An entry climbing above the project root is refused, however it gets there')]
     public function testRefusesAnEntryAboveTheRoot(): void
     {

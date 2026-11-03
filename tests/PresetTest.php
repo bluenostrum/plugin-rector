@@ -30,9 +30,12 @@ use Rector\Symfony\Symfony40\Rector\MethodCall\ContainerBuilderCompileEnvArgumen
 use RuntimeException;
 
 use function array_diff;
+use function array_map;
 use function array_values;
 use function chdir;
 use function getcwd;
+use function is_string;
+use function realpath;
 use function sprintf;
 
 #[CoversClass(Preset::class)]
@@ -88,10 +91,12 @@ final class PresetTest extends TestCase
 
     /** Applied in a separate process for the reason testForAppliesTheProjectConfiguration() gives. */
     #[RunInSeparateProcess]
-    #[TestDox('configure() applies the shared sets, the custom rules and the shared skips')]
+    #[TestDox('configure() applies the shared sets, the custom rules and the shared skips, and no guard')]
     public function testConfigureAppliesTheSharedConfiguration(): void
     {
         Preset::configure()(new RectorConfig());
+
+        Assert::assertSame([], SimpleParameterProvider::provideArrayParameter(Option::BOOTSTRAP_FILES));
 
         Assert::assertSame(
             [],
@@ -114,7 +119,7 @@ final class PresetTest extends TestCase
      * installed.json stands in for the packages withComposerBased() reads.
      */
     #[RunInSeparateProcess]
-    #[TestDox('for() applies the project paths, the root files and the cache, and keeps the shared skips')]
+    #[TestDox("for() applies the project paths, the root files, the cache and the guard's bootstrap file, and keeps the shared skips")]
     public function testForAppliesTheProjectConfiguration(): void
     {
         $project = new TemporaryProject();
@@ -144,6 +149,13 @@ final class PresetTest extends TestCase
 
         Assert::assertContains(NoSetupWithParentCallOverrideRector::class, $skip);
         Assert::assertContains($project->root . '/src/Generated', $skip);
+        Assert::assertSame(
+            [realpath(__DIR__ . '/../bootstrap.php')],
+            array_map(
+                static fn (mixed $file): string|false => is_string($file) ? realpath($file) : false,
+                SimpleParameterProvider::provideArrayParameter(Option::BOOTSTRAP_FILES),
+            ),
+        );
     }
 
     #[TestDox('for() refuses a root that does not exist, naming it rather than the working directory')]
