@@ -123,7 +123,9 @@ final class ConfigurationAuditTest extends TestCase
 
         yield 'the PHP version left to composer.json' => [[Option::PHP_VERSION_FEATURES => null]];
 
-        yield 'rules configured the same, in other objects' => [[Option::RULE_CONFIGURATIONS => self::configurations(true)]];
+        yield 'rules configured the same, in other objects' => [
+            [Option::RULE_CONFIGURATIONS => self::configurations(true)],
+        ];
     }
 
     /**
@@ -276,7 +278,8 @@ final class ConfigurationAuditTest extends TestCase
     public function testAccepts(array $changes): void
     {
         $project = $this->project();
-        $audit   = new ConfigurationAudit($this->reference($project));
+
+        $audit = new ConfigurationAudit($this->reference($project));
 
         Assert::assertSame([], $audit->weakenings($this->parameters($project, $changes), $project->root));
     }
@@ -290,7 +293,8 @@ final class ConfigurationAuditTest extends TestCase
     public function testReports(array $changes, array $weakenings): void
     {
         $project = $this->project();
-        $audit   = new ConfigurationAudit($this->reference($project));
+
+        $audit = new ConfigurationAudit($this->reference($project));
 
         Assert::assertSame(
             $this->rooted($weakenings, $project->root),
@@ -305,12 +309,16 @@ final class ConfigurationAuditTest extends TestCase
         Assert::assertIsString($workingDirectory);
 
         $project = $this->project();
-        $audit   = new ConfigurationAudit($this->reference($project));
+
+        $audit = new ConfigurationAudit($this->reference($project));
         chdir($project->root);
 
         try {
             $weakenings = $audit->weakenings(
-                $this->parameters($project, [Option::SKIP => self::skip(['tests'], [IsNullToIdenticalNullRector::class => ['src']])]),
+                $this->parameters(
+                    $project,
+                    [Option::SKIP => self::skip(['tests'], [IsNullToIdenticalNullRector::class => ['src']])],
+                ),
                 $project->root,
             );
         } finally {
@@ -340,7 +348,8 @@ final class ConfigurationAuditTest extends TestCase
             ],
             [
                 '2 of the rules bluenostrum/plugin-rector runs do not run here, among them'
-                . ' Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector, Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector:'
+                . ' Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector,'
+                . ' Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector:'
                 . " skip a rule only for the paths that need it, Rule::class => [__DIR__ . '/path'].",
             ],
         ];
@@ -349,7 +358,8 @@ final class ConfigurationAuditTest extends TestCase
             [Option::SKIP => [RectorInterface::class]],
             [
                 '5 of the rules bluenostrum/plugin-rector runs do not run here, among them'
-                . ' Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector, Bluenostrum\Rector\Rule\CastFunctionToCastRector,'
+                . ' Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector,'
+                . ' Bluenostrum\Rector\Rule\CastFunctionToCastRector,'
                 . ' Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector:'
                 . " skip a rule only for the paths that need it, Rule::class => [__DIR__ . '/path'].",
             ],
@@ -359,7 +369,8 @@ final class ConfigurationAuditTest extends TestCase
             [Option::SKIP => [AbstractRector::class]],
             [
                 '5 of the rules bluenostrum/plugin-rector runs do not run here, among them'
-                . ' Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector, Bluenostrum\Rector\Rule\CastFunctionToCastRector,'
+                . ' Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector,'
+                . ' Bluenostrum\Rector\Rule\CastFunctionToCastRector,'
                 . ' Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector:'
                 . " skip a rule only for the paths that need it, Rule::class => [__DIR__ . '/path'].",
             ],
@@ -388,27 +399,34 @@ final class ConfigurationAuditTest extends TestCase
                 . ' Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector:'
                 . " skip a rule only for the paths that need it, Rule::class => [__DIR__ . '/path'].",
                 '2 rules are configured differently from bluenostrum/plugin-rector (among them'
-                . ' Rector\Renaming\Rector\Cast\RenameCastRector, Acme\ConfiguredRector): remove the withConfiguredRule()'
-                . ' overrides.',
+                . ' Rector\Renaming\Rector\Cast\RenameCastRector, Acme\ConfiguredRector):'
+                . ' remove the withConfiguredRule() overrides.',
             ],
         ];
 
         yield 'a setting changed or removed' => [
             [Option::INDENT_SIZE => 2, Option::AUTO_IMPORT_NAMES => null],
             [
-                'Parameter auto_import_names is null, but bluenostrum/plugin-rector runs with false: remove the override.',
+                'Parameter auto_import_names is null, but bluenostrum/plugin-rector runs with false:'
+                . ' remove the override.',
                 'Parameter indent-size is 2, but bluenostrum/plugin-rector runs with 4: remove the override.',
             ],
         ];
 
         yield 'an older PHP version' => [
             [Option::PHP_VERSION_FEATURES => PhpVersion::PHP_74],
-            ['Parameter php_version_features is 70400, but bluenostrum/plugin-rector runs with 80500: remove the override.'],
+            [
+                'Parameter php_version_features is 70400, but bluenostrum/plugin-rector runs with 80500:'
+                . ' remove the override.',
+            ],
         ];
 
         yield 'a newer PHP version' => [
             [Option::PHP_VERSION_FEATURES => PhpVersion::PHP_86],
-            ['Parameter php_version_features is 80600, but bluenostrum/plugin-rector runs with 80500: remove the override.'],
+            [
+                'Parameter php_version_features is 80600, but bluenostrum/plugin-rector runs with 80500:'
+                . ' remove the override.',
+            ],
         ];
 
         yield 'a list replaced, after one kept' => [
@@ -461,7 +479,10 @@ final class ConfigurationAuditTest extends TestCase
             [
                 Option::SKIP => self::skip(
                     [],
-                    [IsNullToIdenticalNullRector::class => [self::ROOT . '/src/A.php'], RectorInterface::class => ['tests/*']],
+                    [
+                        IsNullToIdenticalNullRector::class => [self::ROOT . '/src/A.php'],
+                        RectorInterface::class => ['tests/*'],
+                    ],
                 ),
             ],
             [

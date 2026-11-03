@@ -146,7 +146,8 @@ final class AddInheritedSensitiveParameterRector extends AbstractRector implemen
 
         $ancestors  = $this->ancestorMethods($classReflection, $this->getName($node));
         $hasChanged = false;
-        $position   = 0;
+
+        $position = 0;
 
         foreach ($node->params as $param) {
             if (

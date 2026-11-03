@@ -192,10 +192,12 @@ final readonly class ConfigurationAudit
      */
     private function coverage(array $parameters): array
     {
-        $skip      = $this->arrayOf($parameters[Option::SKIP] ?? null);
+        $skip = $this->arrayOf($parameters[Option::SKIP] ?? null);
+
         $everyRule = $this->pathPatterns($skip);
-        $groups    = $this->ruleGroups($this->rulePatterns($skip));
-        $covered   = [];
+
+        $groups  = $this->ruleGroups($this->rulePatterns($skip));
+        $covered = [];
 
         foreach ($this->strings($this->reference->parameters[Option::PATHS] ?? null) as $path) {
             $files = $this->files($path);
@@ -233,7 +235,8 @@ final readonly class ConfigurationAudit
      */
     private function coverageMessages(array $parameters, string $root): array
     {
-        $shared   = $this->coverage($this->reference->parameters);
+        $shared = $this->coverage($this->reference->parameters);
+
         $messages = [];
 
         foreach ($this->coverage($parameters) as $path => $labels) {
@@ -243,7 +246,8 @@ final readonly class ConfigurationAudit
                 continue;
             }
 
-            $label      = $this->relative(rtrim($path, '/'), $root);
+            $label = $this->relative(rtrim($path, '/'), $root);
+
             $messages[] = in_array(self::EVERY_RULE, $added, true)
                 ? sprintf(self::SKIPPED_PATH, $label)
                 : $this->summary(self::SKIPPED_RULES, $label, $added);
@@ -268,7 +272,8 @@ final readonly class ConfigurationAudit
     private function effectiveRules(array $parameters): array
     {
         $skipped = $this->skippedEverywhere($this->arrayOf($parameters[Option::SKIP] ?? null));
-        $rules   = [];
+
+        $rules = [];
 
         foreach ($this->strings($parameters[Option::REGISTERED_RECTOR_RULES] ?? null) as $rule) {
             if (array_intersect($this->lineage($rule), $skipped) !== []) {
@@ -290,10 +295,11 @@ final readonly class ConfigurationAudit
     private function files(string $path): array
     {
         $extensions = $this->strings($this->reference->parameters[Option::FILE_EXTENSIONS] ?? null);
-        $found      = is_dir($path)
+
+        $found = is_dir($path)
             ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS))
             : [new SplFileInfo($path)];
-        $files      = [];
+        $files = [];
 
         foreach ($found as $file) {
             $pathname = $this->pathname($file);
@@ -347,7 +353,8 @@ final readonly class ConfigurationAudit
      */
     private function lineage(string $rule): array
     {
-        $parents    = class_parents($rule);
+        $parents = class_parents($rule);
+
         $interfaces = class_implements($rule);
 
         return [$rule => $rule] + (is_array($parents) ? $parents : []) + (is_array($interfaces) ? $interfaces : []);
@@ -454,7 +461,8 @@ final readonly class ConfigurationAudit
     private function pathMessages(array $parameters, string $root): array
     {
         $messages = [];
-        $paths    = $this->strings($parameters[Option::PATHS] ?? null);
+
+        $paths = $this->strings($parameters[Option::PATHS] ?? null);
 
         foreach ($this->strings($this->reference->parameters[Option::PATHS] ?? null) as $expected) {
             $expected = $this->resolved($expected);
@@ -524,7 +532,8 @@ final readonly class ConfigurationAudit
      */
     private function ruleGroups(array $rulePatterns): array
     {
-        $rules    = [];
+        $rules = [];
+
         $patterns = [];
 
         foreach ($this->effectiveRules($this->reference->parameters) as $rule) {
@@ -538,7 +547,8 @@ final readonly class ConfigurationAudit
                 continue;
             }
 
-            $key            = implode('|', $classes);
+            $key = implode('|', $classes);
+
             $rules[$key][]  = $rule;
             $patterns[$key] = array_merge(...array_map(
                 static fn (string $class): array => $rulePatterns[$class] ?? [],
@@ -569,12 +579,15 @@ final readonly class ConfigurationAudit
             $messages[] = $this->summary(self::MISSING_RULES, null, $missing);
         }
 
-        $actual       = $this->arrayOf($parameters[Option::RULE_CONFIGURATIONS] ?? null);
-        $expected     = $this->arrayOf($this->reference->parameters[Option::RULE_CONFIGURATIONS] ?? null);
-        $rules        = array_unique([
+        $actual = $this->arrayOf($parameters[Option::RULE_CONFIGURATIONS] ?? null);
+
+        $expected = $this->arrayOf($this->reference->parameters[Option::RULE_CONFIGURATIONS] ?? null);
+
+        $rules = array_unique([
             ...$this->strings(array_keys($expected)),
             ...$this->effectiveRules($this->reference->parameters),
         ]);
+
         $reconfigured = array_filter(
             $rules,
             static fn (string $rule): bool => serialize($actual[$rule] ?? null) !== serialize($expected[$rule] ?? null),

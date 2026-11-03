@@ -77,7 +77,8 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             return null;
         }
 
-        $name      = $arg->value->name;
+        $name = $arg->value->name;
+
         $parameter = $unmarked[$name] ?? null;
 
         if (
@@ -180,7 +181,8 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         }
 
         $hasChanged = false;
-        $position   = -1;
+
+        $position = -1;
 
         foreach ($call->getArgs() as $arg) {
             ++$position;

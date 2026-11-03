@@ -29,7 +29,8 @@ final class ProjectPathsTest extends TestCase
     #[TestDox('Absolute autoload paths are taken as they are')]
     public function testAbsolutePathsAreTakenAsTheyAre(): void
     {
-        $project   = new TemporaryProject();
+        $project = new TemporaryProject();
+
         $elsewhere = new TemporaryProject();
         $elsewhere->write('shared/A.php');
 
@@ -48,7 +49,7 @@ final class ProjectPathsTest extends TestCase
         Assert::assertSame([$project->root . '/lib'], ProjectPaths::of($project->root)->paths());
     }
 
-    #[TestDox('Every autoload and autoload-dev entry and the conventional directories are analysed, each once and only if it exists')]
+    #[TestDox('Each autoload and autoload-dev entry and conventional directory is analysed once, only if it exists')]
     public function testDerivesEveryExistingEntryOnce(): void
     {
         $project = new TemporaryProject();
@@ -179,7 +180,7 @@ final class ProjectPathsTest extends TestCase
         );
     }
 
-    #[TestDox('An entry in the vendor directory is left out, the configured one or vendor/, and a directory named alike is kept')]
+    #[TestDox('An entry in the vendor directory, configured or vendor/, is left out; a directory named alike is kept')]
     public function testLeavesTheVendorDirectoryOut(): void
     {
         $project = new TemporaryProject();

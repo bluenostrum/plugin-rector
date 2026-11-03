@@ -62,7 +62,15 @@ use function unlink;
  * fixer leaves unchanged, every line the rule reports must end in the LEFT_TO_PHPSTAN comment and
  * every line ending in it must be reported, so each case a fixer deliberately skips is named.
  *
- * @extends RuleTestCase<NoCastFunctionRule|NoInheritedAssertCallRule|NoIsNullRule|NoStringInterpolationRule|RequiredDollarEndOnlyRule|SensitiveParameterForwardingRule|SensitiveParameterInheritanceRule>
+ * @extends RuleTestCase<
+ *     NoCastFunctionRule
+ *     |NoInheritedAssertCallRule
+ *     |NoIsNullRule
+ *     |NoStringInterpolationRule
+ *     |RequiredDollarEndOnlyRule
+ *     |SensitiveParameterForwardingRule
+ *     |SensitiveParameterInheritanceRule
+ * >
  */
 #[CoversNamespace('Bluenostrum\Rector\Rule')]
 final class PhpStanParityTest extends RuleTestCase
@@ -94,7 +102,9 @@ final class PhpStanParityTest extends RuleTestCase
             NoIsNullRule::class => new NoIsNullRule(),
             NoStringInterpolationRule::class => new NoStringInterpolationRule(),
             RequiredDollarEndOnlyRule::class => new RequiredDollarEndOnlyRule(),
-            SensitiveParameterForwardingRule::class => new SensitiveParameterForwardingRule($this->createReflectionProvider()),
+            SensitiveParameterForwardingRule::class => new SensitiveParameterForwardingRule(
+                $this->createReflectionProvider(),
+            ),
             SensitiveParameterInheritanceRule::class => new SensitiveParameterInheritanceRule(),
             default => throw new LogicException(sprintf('No construction for %s.', $this->ruleClass)),
         };
@@ -147,12 +157,14 @@ final class PhpStanParityTest extends RuleTestCase
         });
 
         foreach (self::RULES as $fixerClass => $ruleClass) {
-            $fixer    = self::shortName($fixerClass);
+            $fixer = self::shortName($fixerClass);
+
             $fixtures = glob(sprintf('%s/Rule/%s/Fixture/*.php.inc', __DIR__, $fixer));
             assert($fixtures !== false && $fixtures !== []);
 
             foreach ($fixtures as $fixture) {
-                $name    = sprintf('%s-%s', $fixer, basename($fixture, '.php.inc'));
+                $name = sprintf('%s-%s', $fixer, basename($fixture, '.php.inc'));
+
                 $content = file_get_contents($fixture);
                 assert(is_string($content));
 
@@ -210,7 +222,11 @@ final class PhpStanParityTest extends RuleTestCase
             Assert::assertSame(
                 $this->markedLines($input),
                 $this->reportedLines($input),
-                sprintf('The lines %s reports must be exactly those ending in "%s".', $ruleClass, self::LEFT_TO_PHPSTAN),
+                sprintf(
+                    'The lines %s reports must be exactly those ending in "%s".',
+                    $ruleClass,
+                    self::LEFT_TO_PHPSTAN,
+                ),
             );
 
             return;

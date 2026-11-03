@@ -102,6 +102,7 @@ final class PresetTest extends TestCase
             [],
             $this->missing(self::SETS, SimpleParameterProvider::provideArrayParameter(Option::REGISTERED_RECTOR_SETS)),
         );
+
         Assert::assertSame(
             [],
             $this->missing(
@@ -109,7 +110,11 @@ final class PresetTest extends TestCase
                 SimpleParameterProvider::provideArrayParameter(Option::ROOT_STANDALONE_REGISTERED_RULES),
             ),
         );
-        Assert::assertSame([], $this->missing(self::SKIPS, SimpleParameterProvider::provideArrayParameter(Option::SKIP)));
+
+        Assert::assertSame(
+            [],
+            $this->missing(self::SKIPS, SimpleParameterProvider::provideArrayParameter(Option::SKIP)),
+        );
     }
 
     /**
@@ -119,7 +124,7 @@ final class PresetTest extends TestCase
      * installed.json stands in for the packages withComposerBased() reads.
      */
     #[RunInSeparateProcess]
-    #[TestDox("for() applies the project paths, the root files, the cache and the guard's bootstrap file, and keeps the shared skips")]
+    #[TestDox('for() applies the project paths, root files, cache and guard bootstrap, and keeps the shared skips')]
     public function testForAppliesTheProjectConfiguration(): void
     {
         $project = new TemporaryProject();

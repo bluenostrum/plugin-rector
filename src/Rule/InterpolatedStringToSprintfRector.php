@@ -71,7 +71,8 @@ final class InterpolatedStringToSprintfRector extends AbstractRector implements 
         }
 
         $format = '';
-        $args   = [];
+
+        $args = [];
 
         foreach ($node->parts as $part) {
             if ($part instanceof InterpolatedStringPart) {

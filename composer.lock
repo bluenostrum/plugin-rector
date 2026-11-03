@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bea982334fee6fa90934e2f3f710c699",
+    "content-hash": "feabd2d17283419dcd013eeb38edc69b",
     "packages": [
         {
             "name": "phpstan/phpstan",
@@ -1092,16 +1092,16 @@
         },
         {
             "name": "bluenostrum/plugin-phpcs",
-            "version": "1.12.0",
+            "version": "1.13.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpcs.git",
-                "reference": "6c6a3c226f68b128c4a4bbb381bee6a8f8d33ca9"
+                "reference": "595dbf559db7976633940ca61da48c625f402dd0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/6c6a3c226f68b128c4a4bbb381bee6a8f8d33ca9",
-                "reference": "6c6a3c226f68b128c4a4bbb381bee6a8f8d33ca9",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/595dbf559db7976633940ca61da48c625f402dd0",
+                "reference": "595dbf559db7976633940ca61da48c625f402dd0",
                 "shasum": ""
             },
             "require": {
@@ -1111,17 +1111,17 @@
                 "squizlabs/php_codesniffer": "^4.0.4"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^1.0.2",
-                "bluenostrum/plugin-infection": "^1.0",
-                "bluenostrum/plugin-phpstan": "^1.27",
-                "bluenostrum/plugin-rector": "^1.2",
-                "ergebnis/composer-normalize": "^2.56.0",
-                "ext-xdebug": "*",
+                "bluenostrum/plugin-captainhook": "^1.3",
+                "bluenostrum/plugin-infection": "^1.1",
+                "bluenostrum/plugin-phpstan": "^1.32",
+                "bluenostrum/plugin-rector": "^1.3",
+                "ergebnis/composer-normalize": "^2.56",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
-                "phpunit/phpunit": "^13.4.5",
+                "phpunit/phpunit": "^13.4.6",
                 "roave/security-advisories": "dev-latest",
                 "shipmonk/composer-dependency-analyser": "^1.8",
-                "vimeo/psalm": "^6.20.4",
+                "symfony/process": "^8.1",
+                "vimeo/psalm": "^7.0.0",
                 "webmozart/assert": "^2.5"
             },
             "type": "phpcodesniffer-standard",
@@ -1175,10 +1175,12 @@
                     "@phpcbf"
                 ],
                 "infection": [
+                    "Composer\\Config::disableProcessTimeout",
                     "@putenv XDEBUG_MODE=coverage",
                     "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
                 ],
                 "infection-diff": [
+                    "Composer\\Config::disableProcessTimeout",
                     "@putenv XDEBUG_MODE=coverage",
                     "git add --intent-to-add --all -- src",
                     "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
@@ -1189,11 +1191,11 @@
                 ],
                 "phpcbf": [
                     "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=1G vendor/bin/phpcbf"
+                    "php -d memory_limit=2G vendor/bin/phpcbf"
                 ],
                 "phpcs": [
                     "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=1G vendor/bin/phpcs -s --colors --cache"
+                    "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
                 ],
                 "phpstan": [
                     "@putenv XDEBUG_MODE=off",
@@ -1223,10 +1225,10 @@
             ],
             "description": "Custom PHP_CodeSniffer rules for bluenostrum architecture enforcement",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/1.12.0",
+                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/1.13.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpcs/issues"
             },
-            "time": "2026-10-30T16:01:59+00:00"
+            "time": "2026-11-03T10:02:58+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpstan",

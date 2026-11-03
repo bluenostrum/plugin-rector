@@ -56,8 +56,9 @@ final readonly class ConfigurationReference
     {
         $parameters = new ReflectionProperty(SimpleParameterProvider::class, 'parameters');
         $recreated  = new ReflectionProperty(RectorConfig::class, 'recreated');
-        $running    = self::arrayOf($parameters->getValue());
-        $created    = match ($recreated->getValue()) {
+
+        $running = self::arrayOf($parameters->getValue());
+        $created = match ($recreated->getValue()) {
             true => true,
             false => false,
             default => null,

@@ -123,7 +123,8 @@ final class AddDollarEndOnlyModifierRector extends AbstractRector implements Doc
         }
 
         $closing = self::BRACKET_DELIMITERS[$pattern[0]] ?? $pattern[0];
-        $end     = strrpos($pattern, $closing);
+
+        $end = strrpos($pattern, $closing);
 
         if ($end === false || $end === 0) {
             return false;

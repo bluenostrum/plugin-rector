@@ -3,8 +3,6 @@
     <!-- display progress -->
     <arg value="p"/>
     <arg name="report" value="full"/>
-    <!-- fixtures are .php.inc files holding input and expected output; they are not code to style -->
-    <arg name="extensions" value="php"/>
 
     <!-- coding standard -->
     <rule ref="Bluenostrum" />
@@ -14,8 +12,6 @@
     <file>tests</file>
     <file>rector.php</file>
 
-    <!-- Exclude line length rule for test files -->
-    <rule ref="Generic.Files.LineLength">
-        <exclude-pattern>tests/*</exclude-pattern>
-    </rule>
+    <!-- Rector rule fixtures hold input and expected output; they are not code to style -->
+    <exclude-pattern>tests/Rule/*/Fixture/*</exclude-pattern>
 </ruleset>

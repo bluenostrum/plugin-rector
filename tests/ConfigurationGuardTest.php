@@ -76,7 +76,11 @@ final class ConfigurationGuardTest extends TestCase
                 PHP,
         ];
 
-        yield 'a glob that happens to match a name like the probe the guard once used' => ["return Preset::for(__DIR__)->withSkip(['*Probe.php']);"];
+        yield 'a glob that happens to match a name like the probe the guard once used' => [
+            <<<'PHP'
+                return Preset::for(__DIR__)->withSkip(['*Probe.php']);
+                PHP,
+        ];
 
         yield 'more sets' => ['return Preset::for(__DIR__)->withPreparedSets(earlyReturn: true);'];
     }
@@ -156,7 +160,7 @@ final class ConfigurationGuardTest extends TestCase
     public function testAccepts(string $configuration): void
     {
         $this->inProject($this->project($configuration), function (): void {
-            $running   = ConfigurationReference::running();
+            $running = ConfigurationReference::running();
             $recreated = $this->recreated();
 
             ConfigurationGuard::check(['vendor/bin/rector', 'process']);
@@ -197,7 +201,8 @@ final class ConfigurationGuardTest extends TestCase
     public function testIsolatesRectorsState(bool|null $state): void
     {
         $recreated = new ReflectionProperty(RectorConfig::class, 'recreated');
-        $before    = $this->recreated();
+
+        $before = $this->recreated();
         $recreated->setValue(null, $state);
 
         try {
@@ -218,7 +223,7 @@ final class ConfigurationGuardTest extends TestCase
         $project = $this->project(self::WEAKENED);
 
         $this->inProject($project, function () use ($project): void {
-            $running   = ConfigurationReference::running();
+            $running = ConfigurationReference::running();
             $recreated = $this->recreated();
 
             try {
@@ -310,7 +315,8 @@ final class ConfigurationGuardTest extends TestCase
         ];
 
         yield 'skips that each leave part of src/ and together all of it' => [
-            "return Preset::for(__DIR__)->withSkip([__DIR__ . '/src/A.php', __DIR__ . '/src/B.php', __DIR__ . '/src/Health']);",
+            "return Preset::for(__DIR__)->withSkip([__DIR__ . '/src/A.php', __DIR__ . '/src/B.php',"
+            . " __DIR__ . '/src/Health']);",
             ['withSkip() skips all of src: skip only the files or directories that need it.'],
         ];
 
@@ -368,7 +374,10 @@ final class ConfigurationGuardTest extends TestCase
             
             return Preset::for(__DIR__)->withPhpVersion(PhpVersion::PHP_86);
             PHP_WRAP,
-            ['Parameter php_version_features is 80600, but bluenostrum/plugin-rector runs with 80500: remove the override.'],
+            [
+                'Parameter php_version_features is 80600, but bluenostrum/plugin-rector runs with 80500:'
+                . ' remove the override.',
+            ],
         ];
     }
 
