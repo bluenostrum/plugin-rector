@@ -16,7 +16,7 @@
     },
     "require-dev": {
         "bluenostrum/plugin-captainhook": "^1.4",
-        "bluenostrum/plugin-dependency-analyser": "^1.1",
+        "bluenostrum/plugin-dependency-analyser": "^1.2",
         "bluenostrum/plugin-infection": "^1.1",
         "bluenostrum/plugin-phpcs": "^1.14",
         "bluenostrum/plugin-phpstan": "^1.32",
