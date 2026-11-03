@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-03
+
 ### Added
 
 - `ConfigurationGuard` fails Rector, as a configuration error before it reads a file, when the configuration a repository runs it with is weaker than `Preset::for()` alone in the same repository. It compares every parameter Rector holds once `rector.php` is applied with those the preset alone gives a fresh container, built at run time so the reference follows the repository's PHP version and installed packages:
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Preset::for()` leaves out the `autoload` and `autoload-dev` entries that point into the vendor directory (`config.vendor-dir`, `vendor/` by default), such as a `files` entry that loads a dependency's bootstrap for the tests.
 - `symfony/process` is a dev requirement, for the test that runs Rector against a weakened configuration.
+- The package is analysed with Psalm 7.
 
 ## [1.2.2] - 2026-11-02
 
@@ -61,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.2.2...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.3.0...HEAD
+[1.3.0]: https://github.com/bluenostrum/plugin-rector/compare/1.2.2...1.3.0
 [1.2.2]: https://github.com/bluenostrum/plugin-rector/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/bluenostrum/plugin-rector/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/bluenostrum/plugin-rector/compare/1.1.0...1.2.0
