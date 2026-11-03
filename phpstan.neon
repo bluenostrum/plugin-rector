@@ -1,6 +1,0 @@
-parameters:
-    excludePaths:
-        - tests/Rule/*/Fixture/*
-
-includes:
-    - vendor/bluenostrum/plugin-phpstan/extension.neon

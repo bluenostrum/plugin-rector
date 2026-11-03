@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The package is a Composer plugin providing `composer rector`: Rector on the package's `config/rector.php`, which is `Preset::for()` over the repository Rector runs from, as a dry run that fails when a file would change, or with `--fix` rewriting the files. The command line is the package's, so nothing narrows the run; a repository deletes its `rector.php` and its `rector` script and allows the plugin in `config.allow-plugins`. `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`.
 - A repository's skips move from `rector.php` to `extra.bluenostrum.rector.skip` in `composer.json`: each entry names a reason, the paths it covers and, to skip some rules only, their classes. The preset refuses, with every problem at once, a skip without a reason or paths, a path outside the project, missing, in no analysed path or covering one whole, a pattern that starts at all of one, and a rule that is no Rector rule class; Rector then stops with a configuration error and changes nothing. `Preset::for()` takes no `withSkip()` from a repository any more, since no repository writes a `rector.php`.
 - `ProjectPaths` is `Project`, which also reads the settings.
+- The repository itself takes the other tools from the sibling plugins at 2.0, as its consumers do: the scripts and the hand-written `phpcs.xml.dist` and `phpstan.neon` are gone, and its own `rector` script, a dry run on the root `rector.php`, is joined by `rector-fix`.
 
 ### Removed
 
