@@ -67,7 +67,9 @@ final class SettingsTest extends TestCase
             'tests/Fixture/C.php',
             'config/services.php',
             'resources/migrations/V1.php',
+            'resources/migr/V2.php',
             'docs/example.php',
+            'srcx/D.php',
         ];
 
         foreach ($files as $file) {
@@ -107,12 +109,17 @@ final class SettingsTest extends TestCase
                         'reason' => 'R.',
                     ],
                     ['paths' => ['resources/migrations/V1.php'], 'reason' => 'R.'],
+                    [
+                        'rules' => [ReadOnlyPropertyRector::class],
+                        'paths' => ['src/Legacy/B.php', 'tests/ATest.php'],
+                        'reason' => 'R.',
+                    ],
                 ],
             ],
             ['tests/Fixture', 'src/Legacy', 'tests/Fixture/*', 'src/Legacy/*/B.php', 'resources/migrations/V1.php'],
             [
                 IsNullToIdenticalNullRector::class => ['src/A.php', 'config/services.php'],
-                ReadOnlyPropertyRector::class => ['src/A.php'],
+                ReadOnlyPropertyRector::class => ['src/A.php', 'src/Legacy/B.php', 'tests/ATest.php'],
             ],
         ];
     }
@@ -169,7 +176,9 @@ final class SettingsTest extends TestCase
             ];
         }
 
-        foreach (['an empty path' => ['tests/Fixture', ''], 'a number' => [1]] as $name => $paths) {
+        $notPaths = ['an empty path' => ['tests/Fixture', ''], 'a blank path' => [" \t"], 'a number' => [1]];
+
+        foreach ($notPaths as $name => $paths) {
             yield 'paths with ' . $name => [
                 ['skip' => [self::entry(['paths' => $paths])]],
                 [self::AT . '.skip[0].paths must hold paths only.'],
@@ -260,11 +269,31 @@ final class SettingsTest extends TestCase
             ];
         }
 
-        yield 'a path outside the analysed ones' => [
-            ['skip' => [self::entry(['paths' => ['docs/example.php']])]],
+        $outside = [
+            'docs/example.php' => 'outside the analysed ones',
+            'srcx/D.php' => 'whose name only starts like an analysed one',
+            'resources/migr' => 'that only starts like an analysed one',
+        ];
+
+        foreach ($outside as $path => $name) {
+            yield 'a path ' . $name => [
+                ['skip' => [self::entry(['paths' => [$path]])]],
+                [
+                    self::AT . '.skip[0].paths holds "' . $path . '", which lies in no path Rector analyses (src, '
+                    . 'resources/migrations, tests, config): name one inside them.',
+                ],
+            ];
+        }
+
+        yield 'every bad path of one skip' => [
+            ['skip' => [self::entry(['paths' => ['../shared', 'src', 'tests', 'src/Legacy']])]],
             [
-                self::AT . '.skip[0].paths holds "docs/example.php", which lies in no path Rector analyses (src, '
-                . 'resources/migrations, tests, config): name one inside them.',
+                self::AT . '.skip[0].paths holds "../shared", which is no path inside the project: name one '
+                . 'relative to the root, without "..".',
+                self::AT . '.skip[0].paths holds "src", which covers all of src/: name the files or directories '
+                . 'inside it that need the skip.',
+                self::AT . '.skip[0].paths holds "tests", which covers all of tests/: name the files or directories '
+                . 'inside it that need the skip.',
             ],
         ];
 
@@ -298,11 +327,19 @@ final class SettingsTest extends TestCase
 
         $project = $this->project($directory, $settings);
 
-        $this->expectExceptionObject(new InvalidSettings(
-            $project->file() . " weakens the Rector configuration:\n- " . implode("\n- ", $problems),
-        ));
+        try {
+            Settings::of($project);
+        } catch (InvalidSettings $invalidSettings) {
+            // The whole message, so a problem too many or too few fails the test.
+            Assert::assertSame(
+                $project->file() . " weakens the Rector configuration:\n- " . implode("\n- ", $problems),
+                $invalidSettings->getMessage(),
+            );
 
-        Settings::of($project);
+            return;
+        }
+
+        Assert::fail('The settings were taken.');
     }
 
     /**
