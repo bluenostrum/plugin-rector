@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector;
 
+use Bluenostrum\Composer\InvalidSettings;
 use Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector;
 use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\AddInheritedSensitiveParameterRector;
@@ -80,7 +81,7 @@ final class Preset
     }
 
     /**
-     * The configuration of the repository at $root: configure()'s rules over the paths Project
+     * The configuration of the repository at $root: configure()'s rules over the paths AutoloadPaths
      * reads from its composer.json, the root files, a cache under var/rector, and the skips of
      * exclude-from-classmap and extra.bluenostrum.rector, which Settings refuses when one would
      * leave a rule or every rule out of a whole analysed path.
@@ -110,12 +111,12 @@ final class Preset
             ));
         }
 
-        $project = Project::at($resolvedRoot);
+        $paths = AutoloadPaths::at($resolvedRoot);
 
         return self::configure()
-            ->withPaths($project->paths())
+            ->withPaths($paths->paths())
             ->withRootFiles()
             ->withCache($resolvedRoot . '/var/rector')
-            ->withSkip([...$project->excluded(), ...Settings::of($project)]);
+            ->withSkip([...$paths->excluded(), ...Settings::of($paths)]);
     }
 }

@@ -12,6 +12,7 @@
     "require": {
         "php": "^8.5.12",
         "composer-plugin-api": "^2.6",
+        "bluenostrum/plugin-composer": "^1.0",
         "phpstan/phpstan": "^2.3",
         "rector/rector": "^2.8"
     },
@@ -31,6 +32,11 @@
         "webmozart/assert": "^2.5"
     },
     "repositories": [
+        {
+            "name": "plugin-composer",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-composer"
+        },
         {
             "name": "plugin-infection",
             "type": "vcs",

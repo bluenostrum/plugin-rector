@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests;
 
-use Bluenostrum\Rector\InvalidSettings;
-use Bluenostrum\Rector\Project;
+use Bluenostrum\Composer\InvalidSettings;
+use Bluenostrum\Rector\AutoloadPaths;
 use Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector;
 use Bluenostrum\Rector\Rule\SensitiveParameterMarker;
 use Bluenostrum\Rector\Settings;
@@ -22,7 +22,6 @@ use function implode;
 use function mkdir;
 
 #[CoversClass(Settings::class)]
-#[CoversClass(InvalidSettings::class)]
 final class SettingsTest extends TestCase
 {
     private const string AT = 'extra.bluenostrum.rector';
@@ -48,14 +47,14 @@ final class SettingsTest extends TestCase
     ];
 
     /** @param list<string> $problems */
-    private function assertRefused(Project $project, array $problems): void
+    private function assertRefused(AutoloadPaths $project, array $problems): void
     {
         try {
             Settings::of($project);
         } catch (InvalidSettings $invalidSettings) {
             // The whole message, so a problem too many or too few fails the test.
             Assert::assertSame(
-                $project->file() . " weakens the Rector configuration:\n- " . implode("\n- ", $problems),
+                $project->project->file() . " weakens the Rector configuration:\n- " . implode("\n- ", $problems),
                 $invalidSettings->getMessage(),
             );
 
@@ -81,7 +80,7 @@ final class SettingsTest extends TestCase
      * The project of project() with bin/ holding a file, public/ a file and a dotfile, and fixtures
      * of two rules, whose composer.json holds the exclusions besides the settings.
      */
-    private function excluding(TemporaryProject $directory, mixed $exclude, mixed $settings = null): Project
+    private function excluding(TemporaryProject $directory, mixed $exclude, mixed $settings = null): AutoloadPaths
     {
         $files = [
             'bin/console',
@@ -117,7 +116,7 @@ final class SettingsTest extends TestCase
      *
      * @param array<string, mixed> $bluenostrum
      */
-    private function project(TemporaryProject $directory, mixed $settings, array $bluenostrum = []): Project
+    private function project(TemporaryProject $directory, mixed $settings, array $bluenostrum = []): AutoloadPaths
     {
         $directory->composer([
             'autoload' => ['psr-4' => ['Acme\\' => 'src/', 'Migrations\\' => 'resources/migrations/']],
@@ -141,7 +140,7 @@ final class SettingsTest extends TestCase
             $directory->write($file);
         }
 
-        return Project::at($directory->root);
+        return AutoloadPaths::at($directory->root);
     }
 
     /** @return iterable<string, array{0: mixed, 1: list<string>, 2?: mixed}> */
@@ -434,14 +433,14 @@ final class SettingsTest extends TestCase
                         'rules' => [
                             IsNullToIdenticalNullRector::class,
                             SensitiveParameterMarker::class,
-                            Project::class,
+                            AutoloadPaths::class,
                         ],
                     ]),
                 ],
             ],
             [
                 self::AT . '.skip[0].rules holds "' . SensitiveParameterMarker::class . self::NO_RULE,
-                self::AT . '.skip[0].rules holds "' . Project::class . self::NO_RULE,
+                self::AT . '.skip[0].rules holds "' . AutoloadPaths::class . self::NO_RULE,
             ],
         ];
 
@@ -533,7 +532,7 @@ final class SettingsTest extends TestCase
                     self::VALID,
                     ['paths' => ['src', 'src/Legacy'], 'reason' => ''],
                     'tests',
-                    ['rules' => [Project::class], 'paths' => ['tests/Fixture'], 'reason' => 'R.'],
+                    ['rules' => [AutoloadPaths::class], 'paths' => ['tests/Fixture'], 'reason' => 'R.'],
                 ],
                 'strict' => false,
             ],
@@ -543,7 +542,7 @@ final class SettingsTest extends TestCase
                 . 'inside it that need the skip.',
                 self::AT . '.skip[1]' . self::NO_REASON,
                 self::AT . '.skip[2] must be an object of paths, rules and reason.',
-                self::AT . '.skip[3].rules holds "' . Project::class . self::NO_RULE,
+                self::AT . '.skip[3].rules holds "' . AutoloadPaths::class . self::NO_RULE,
             ],
         ];
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector;
 
-use JsonException;
+use Bluenostrum\Composer\Project;
 use RuntimeException;
 
 use function array_map;
@@ -13,12 +13,10 @@ use function array_unique;
 use function array_values;
 use function explode;
 use function file_exists;
-use function file_get_contents;
 use function implode;
 use function is_array;
 use function is_readable;
 use function is_string;
-use function json_decode;
 use function rtrim;
 use function sprintf;
 use function str_repeat;
@@ -27,18 +25,15 @@ use function str_starts_with;
 use function strlen;
 use function substr;
 
-use const JSON_THROW_ON_ERROR;
-
 /**
- * The project Rector runs on: its composer.json, the paths Preset::for() analyses, read from it
- * (every PSR-4, PSR-0, classmap and files entry of autoload and autoload-dev, then the
- * conventional directories, each once and only if it exists), the exclude-from-classmap entries it
- * skips, its settings under extra.bluenostrum.rector and the paths extra.bluenostrum.exclude keeps
- * from every tool.
+ * The paths Preset::for() analyses in a project, read from its composer.json: every PSR-4, PSR-0,
+ * classmap and files entry of autoload and autoload-dev, then the conventional directories, each
+ * once and only if it exists, never one in the vendor directory, and the exclude-from-classmap
+ * entries it skips.
  *
  * @internal Not part of the package's API; Preset::for() is.
  */
-final readonly class Project
+final readonly class AutoloadPaths
 {
     /** Analysed whenever they exist, besides the autoload entries: entry points and configuration. */
     private const array CONVENTIONAL_DIRECTORIES = [
@@ -48,21 +43,30 @@ final readonly class Project
     ];
 
     /**
-     * @param array<mixed> $composer
      * @param list<string> $paths    absolute
      * @param list<string> $excluded absolute
      */
     private function __construct(
-        public string $root,
-        private array $composer,
+        public Project $project,
         private array $paths,
         private array $excluded,
     ) {
     }
 
+    /**
+     * The paths of the project whose composer.json lies at $root.
+     *
+     * @throws RuntimeException When composer.json is missing, invalid, or maps no path to analyse.
+     */
     public static function at(string $root): self
     {
-        $composer = self::composer($root);
+        if (! is_readable($root . '/composer.json')) {
+            throw new RuntimeException(sprintf('No readable composer.json in %s to read the paths from.', $root));
+        }
+
+        $project = Project::at($root);
+
+        $composer = $project->composer();
 
         $declared = [];
 
@@ -77,47 +81,10 @@ final readonly class Project
         }
 
         return new self(
-            $root,
-            $composer,
+            $project,
             self::existing($root, $declared, self::vendor($root, $composer)),
             array_values(array_unique($excluded)),
         );
-    }
-
-    /** @return array<mixed> what extra.bluenostrum holds, or none when it holds no object */
-    private function bluenostrum(): array
-    {
-        $extra = self::map($this->composer['extra'] ?? null);
-
-        return self::map($extra['bluenostrum'] ?? null);
-    }
-
-    /** @return array<mixed> */
-    private static function composer(string $root): array
-    {
-        $file = $root . '/composer.json';
-
-        $json = is_readable($file) ? file_get_contents($file) : false;
-
-        if ($json === false) {
-            throw new RuntimeException(sprintf('No readable composer.json in %s to read the paths from.', $root));
-        }
-
-        try {
-            $composer = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException $jsonException) {
-            throw new RuntimeException(
-                sprintf('%s is not valid JSON.', $file),
-                $jsonException->getCode(),
-                previous: $jsonException,
-            );
-        }
-
-        if (! is_array($composer)) {
-            throw new RuntimeException(sprintf('%s is not a JSON object.', $file));
-        }
-
-        return $composer;
     }
 
     /**
@@ -146,15 +113,6 @@ final readonly class Project
             ...self::strings($autoload['classmap'] ?? null),
             ...self::strings($autoload['files'] ?? null),
         ];
-    }
-
-    /**
-     * What extra.bluenostrum.exclude holds, the paths no bluenostrum tool checks, or null when
-     * composer.json sets nothing there.
-     */
-    public function exclude(): mixed
-    {
-        return $this->bluenostrum()['exclude'] ?? null;
     }
 
     /** @return list<string> the exclude-from-classmap entries, as paths for withSkip() */
@@ -225,11 +183,6 @@ final readonly class Project
         return array_values($paths);
     }
 
-    public function file(): string
-    {
-        return $this->root . '/composer.json';
-    }
-
     /** @return array<mixed> the value when it is an array, else none */
     private static function map(mixed $value): array
     {
@@ -281,44 +234,17 @@ final readonly class Project
     }
 
     /**
-     * A path relative to the project root, "./src/", "src/." and "src" alike, or null when it is
-     * absolute or climbs out with "..". The root itself is "".
-     */
-    public static function relative(string $path): string|null
-    {
-        $path = self::slashes($path);
-
-        if (str_starts_with($path, '/')) {
-            return null;
-        }
-
-        $segments = [];
-
-        foreach (explode('/', $path) as $segment) {
-            if ($segment === '..') {
-                return null;
-            }
-
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            $segments[] = $segment;
-        }
-
-        return implode('/', $segments);
-    }
-
-    /**
      * The analysed paths relative to the root, in order; one outside the root stays absolute.
      *
      * @return list<string>
      */
     public function relativePaths(): array
     {
+        $root = $this->project->root;
+
         return array_map(
-            fn (string $path): string => str_starts_with($path, $this->root . '/')
-                ? substr($path, strlen($this->root) + 1)
+            static fn (string $path): string => str_starts_with($path, $root . '/')
+                ? substr($path, strlen($root) + 1)
                 : $path,
             $this->paths,
         );
@@ -347,12 +273,6 @@ final readonly class Project
         }
 
         return $absolute ? $path : $root . '/' . $path;
-    }
-
-    /** What extra.bluenostrum.rector holds, or null when composer.json sets nothing there. */
-    public function settings(): mixed
-    {
-        return $this->bluenostrum()[Settings::KEY] ?? null;
     }
 
     private static function slashes(string $path): string
@@ -386,7 +306,9 @@ final readonly class Project
     }
 
     /**
-     * Composer's vendor directory under $root: config.vendor-dir, "vendor" by default.
+     * Composer's vendor directory under $root: config.vendor-dir, "vendor" by default. Resolved
+     * here rather than through Project::vendor(), which takes an absolute or climbing vendor-dir
+     * for vendor/: an autoload entry in a vendor directory outside the project stays left out.
      *
      * @param array<mixed> $composer
      */

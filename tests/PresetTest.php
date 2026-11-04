@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests;
 
-use Bluenostrum\Rector\InvalidSettings;
+use Bluenostrum\Composer\InvalidSettings;
 use Bluenostrum\Rector\Preset;
 use Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector;
 use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
