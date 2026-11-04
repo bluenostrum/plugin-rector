@@ -5,13 +5,14 @@ runs it, and custom Rector rules that fix what `bluenostrum/plugin-phpstan` repo
 
 ## Installation
 
-The package is private; declare it as a VCS repository next to `plugin-phpcs` and `plugin-phpstan`:
+The package is private; it is served by the bluenostrum Composer registry, which needs read access
+to the bluenostrum repositories on GitHub:
 
 ```json
 "repositories": [
     {
-        "type": "vcs",
-        "url": "https://github.com/bluenostrum/plugin-rector"
+        "type": "composer",
+        "url": "https://bluenostrum.com/packages"
     }
 ]
 ```
