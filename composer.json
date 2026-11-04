@@ -158,7 +158,7 @@
                         "paths": [
                             "tests/Rule/*/Fixture/*"
                         ],
-                        "reason": "Rector rule fixtures hold input and expected output; they are not code to analyse."
+                        "reason": "AbstractRectorTestCase writes each fixture's input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind; they are not code to analyse."
                     }
                 ]
             },
@@ -197,7 +197,7 @@
                         "paths": [
                             "tests/Rule/*/Fixture/*"
                         ],
-                        "reason": "Rector rule fixtures hold input and expected output; they are not code to rewrite."
+                        "reason": "AbstractRectorTestCase writes each fixture's input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind; they are not code to rewrite."
                     }
                 ]
             }
