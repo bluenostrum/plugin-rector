@@ -33,7 +33,8 @@ use const JSON_THROW_ON_ERROR;
  * The project Rector runs on: its composer.json, the paths Preset::for() analyses, read from it
  * (every PSR-4, PSR-0, classmap and files entry of autoload and autoload-dev, then the
  * conventional directories, each once and only if it exists), the exclude-from-classmap entries it
- * skips, and its settings under extra.bluenostrum.rector.
+ * skips, its settings under extra.bluenostrum.rector and the paths extra.bluenostrum.exclude keeps
+ * from every tool.
  *
  * @internal Not part of the package's API; Preset::for() is.
  */
@@ -81,6 +82,14 @@ final readonly class Project
             self::existing($root, $declared, self::vendor($root, $composer)),
             array_values(array_unique($excluded)),
         );
+    }
+
+    /** @return array<mixed> what extra.bluenostrum holds, or none when it holds no object */
+    private function bluenostrum(): array
+    {
+        $extra = self::map($this->composer['extra'] ?? null);
+
+        return self::map($extra['bluenostrum'] ?? null);
     }
 
     /** @return array<mixed> */
@@ -137,6 +146,15 @@ final readonly class Project
             ...self::strings($autoload['classmap'] ?? null),
             ...self::strings($autoload['files'] ?? null),
         ];
+    }
+
+    /**
+     * What extra.bluenostrum.exclude holds, the paths no bluenostrum tool checks, or null when
+     * composer.json sets nothing there.
+     */
+    public function exclude(): mixed
+    {
+        return $this->bluenostrum()['exclude'] ?? null;
     }
 
     /** @return list<string> the exclude-from-classmap entries, as paths for withSkip() */
@@ -334,9 +352,7 @@ final readonly class Project
     /** What extra.bluenostrum.rector holds, or null when composer.json sets nothing there. */
     public function settings(): mixed
     {
-        $extra = self::map($this->composer['extra'] ?? null);
-
-        return self::map($extra['bluenostrum'] ?? null)[Settings::KEY] ?? null;
+        return $this->bluenostrum()[Settings::KEY] ?? null;
     }
 
     private static function slashes(string $path): string

@@ -6,11 +6,15 @@ namespace Bluenostrum\Rector;
 
 use Rector\Contract\Rector\RectorInterface;
 
+use function addcslashes;
 use function array_any;
+use function array_intersect;
 use function array_is_list;
 use function array_keys;
+use function array_map;
 use function explode;
 use function file_exists;
+use function glob;
 use function implode;
 use function in_array;
 use function is_array;
@@ -18,6 +22,7 @@ use function is_string;
 use function is_subclass_of;
 use function sprintf;
 use function str_starts_with;
+use function strlen;
 use function strpbrk;
 use function substr;
 use function trim;
@@ -28,6 +33,10 @@ use function trim;
  * preset analyses, and the rules it skips there, or none for every rule. Nothing a skip can say
  * removes a rule from a whole analysed path.
  *
+ * The paths of extra.bluenostrum.exclude, which no bluenostrum tool checks, are skipped for every
+ * rule: an exclusion names a reason and paths relative to the root, a "*" matching within one
+ * segment, that match something and never the root or a whole bin/, public/, src/ or tests/.
+ *
  * @internal Not part of the package's API; Preset::for() is.
  */
 final class Settings
@@ -36,7 +45,14 @@ final class Settings
 
     private const string AT = 'extra.bluenostrum.' . self::KEY;
 
+    private const string EXCLUDE = 'extra.bluenostrum.exclude';
+
+    private const array EXCLUSION_FIELDS = ['paths', 'reason'];
+
     private const array FIELDS = ['paths', 'rules', 'reason'];
+
+    /** The layout directories no exclusion covers whole. */
+    private const array LAYOUT = ['bin', 'public', 'src', 'tests'];
 
     /** @var list<string> */
     private array $problems = [];
@@ -62,6 +78,64 @@ final class Settings
     }
 
     /**
+     * The paths extra.bluenostrum.exclude keeps from every tool, as absolute ones for withSkip().
+     *
+     * @return list<string>
+     */
+    private function excludes(mixed $entries): array
+    {
+        if ($entries === null) {
+            return [];
+        }
+
+        if (! is_array($entries) || ! array_is_list($entries)) {
+            $this->problems[] = sprintf('%s must be a list of exclusions.', self::EXCLUDE);
+
+            return [];
+        }
+
+        $paths = [];
+
+        foreach (array_keys($entries) as $index) {
+            $paths = [...$paths, ...$this->exclusion(sprintf('%s[%d]', self::EXCLUDE, $index), $entries[$index])];
+        }
+
+        return $paths;
+    }
+
+    /**
+     * The paths one exclusion matches, as absolute ones.
+     *
+     * @return list<string>
+     */
+    private function exclusion(string $at, mixed $entry): array
+    {
+        if (! is_array($entry) || array_is_list($entry)) {
+            $this->problems[] = sprintf('%s must be an object of paths and reason.', $at);
+
+            return [];
+        }
+
+        foreach (array_keys($entry) as $field) {
+            if (in_array($field, self::EXCLUSION_FIELDS, true)) {
+                continue;
+            }
+
+            $this->problems[] = sprintf('%s.%s is no setting: an exclusion holds paths and reason.', $at, $field);
+        }
+
+        $paths = [];
+
+        foreach ($this->strings($at, 'paths', $entry['paths'] ?? null) as $path) {
+            $paths = [...$paths, ...$this->matches($at, $path)];
+        }
+
+        $this->reason($at, $entry['reason'] ?? null, 'no tool checks the paths', 'exclusion');
+
+        return $paths;
+    }
+
+    /**
      * Whether $relative lies strictly inside a path the preset analyses; covered() has refused it
      * already when it is one of those paths.
      */
@@ -74,7 +148,66 @@ final class Settings
     }
 
     /**
-     * The skips of the project's composer.json, as Preset::for() passes them to withSkip().
+     * The files and directories one path of an exclusion matches, as absolute ones, after checking
+     * it lies in the project, matches something and covers neither the root nor a whole layout
+     * directory. A "*" matches within one segment; every other character is taken as it is. A
+     * directory is skipped whole, so a file written into it later is skipped too.
+     *
+     * @return list<string>
+     */
+    private function matches(string $at, string $path): array
+    {
+        $relative = Project::relative($path);
+
+        if ($relative === null || $relative === '') {
+            $this->problems[] = $relative === null
+                ? sprintf(
+                    '%s.paths holds "%s", which is no path inside the project: '
+                    . 'name one relative to the root, without "..".',
+                    $at,
+                    $path,
+                )
+                : sprintf(
+                    '%s.paths holds "%s", which is the whole project: '
+                    . 'name the files or directories in it that no tool checks.',
+                    $at,
+                    $path,
+                );
+
+            return [];
+        }
+
+        $root = $this->project->root;
+
+        $matches = glob(addcslashes($root, '*?[') . '/' . addcslashes($relative, '?['));
+
+        if ($matches !== false && $matches !== []) {
+            $layout = array_intersect(
+                array_map(static fn (string $match): string => substr($match, strlen($root) + 1), $matches),
+                self::LAYOUT,
+            );
+
+            foreach ($layout as $covered) {
+                $this->problems[] = sprintf(
+                    '%s.paths holds "%s", which covers all of %s/: '
+                    . 'name the files or directories inside it that no tool checks.',
+                    $at,
+                    $path,
+                    $covered,
+                );
+            }
+
+            return $matches;
+        }
+
+        $this->problems[] = sprintf('%s.paths holds "%s", which matches nothing.', $at, $path);
+
+        return [];
+    }
+
+    /**
+     * The skips of the project's composer.json, as Preset::for() passes them to withSkip(): the
+     * paths of extra.bluenostrum.exclude, then the skips of extra.bluenostrum.rector.
      *
      * @return array<int|string, string|list<string>>
      *
@@ -84,13 +217,15 @@ final class Settings
     {
         $settings = new self($project);
 
+        $excluded = $settings->excludes($project->exclude());
+
         $skip = $settings->skips($project->settings());
 
         if ($settings->problems !== []) {
             throw InvalidSettings::of($project->file(), $settings->problems);
         }
 
-        return $skip;
+        return [...$excluded, ...$skip];
     }
 
     /**
@@ -205,16 +340,14 @@ final class Settings
         return implode('/', $segments);
     }
 
-    private function reason(string $at, mixed $reason): void
+    /** A problem unless $reason says why $why, which no $what goes without. */
+    private function reason(string $at, mixed $reason, string $why, string $what): void
     {
         if (is_string($reason) && trim($reason) !== '') {
             return;
         }
 
-        $this->problems[] = sprintf(
-            '%s.reason must say why Rector cannot change the code there: no skip goes without one.',
-            $at,
-        );
+        $this->problems[] = sprintf('%s.reason must say why %s: no %s goes without one.', $at, $why, $what);
     }
 
     /**
@@ -274,7 +407,7 @@ final class Settings
 
         $rules = $this->rules($at, $entry['rules'] ?? null);
 
-        $this->reason($at, $entry['reason'] ?? null);
+        $this->reason($at, $entry['reason'] ?? null, 'Rector cannot change the code there', 'skip');
 
         if ($rules === []) {
             $all = [...$all, ...$paths];

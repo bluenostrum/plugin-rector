@@ -122,7 +122,7 @@ final class PresetTest extends TestCase
      * installed.json stands in for the packages withComposerBased() reads.
      */
     #[RunInSeparateProcess]
-    #[TestDox('for() applies the project paths, root files, cache and composer.json skips, and keeps the shared skips')]
+    #[TestDox('for() applies the paths, root files, cache, composer.json skips and exclusions, and the shared skips')]
     public function testForAppliesTheProjectConfiguration(): void
     {
         $project = new TemporaryProject();
@@ -134,6 +134,7 @@ final class PresetTest extends TestCase
             ],
             'extra' => [
                 'bluenostrum' => [
+                    'exclude' => [['paths' => ['src/*/Fixture'], 'reason' => 'Fixtures.']],
                     'rector' => [
                         'skip' => [
                             ['paths' => ['src/Legacy'], 'reason' => 'Generated.'],
@@ -151,6 +152,8 @@ final class PresetTest extends TestCase
         $project->write('src/A.php');
 
         $project->write('src/Legacy/B.php');
+
+        $project->write('src/Rule/Fixture/a.php.inc');
 
         $project->write('rector.php');
 
@@ -176,6 +179,8 @@ final class PresetTest extends TestCase
         Assert::assertContains($project->root . '/src/Generated', $skip);
 
         Assert::assertContains($project->root . '/src/Legacy', $skip);
+
+        Assert::assertContains($project->root . '/src/Rule/Fixture', $skip);
 
         Assert::assertSame([$project->root . '/src/A.php'], $skip[IsNullToIdenticalNullRector::class] ?? null);
 

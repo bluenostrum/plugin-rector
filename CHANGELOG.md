@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `extra.bluenostrum.exclude`, the paths no bluenostrum tool checks, listed once for every tool plugin: each entry names `paths` and a `reason`, and Rector skips every file or directory a path matches for every rule, as a skip without `rules` does, a directory whole so files written into it later stay skipped. A `*` matches within one path segment. The preset refuses, with every problem at once, an exclude that is no list, an entry that is no object of `paths` and `reason`, a missing reason or paths, and a path that is absolute, climbs with `..`, is the root, matches nothing, or is or matches all of `bin`, `public`, `src` or `tests`.
+
 ## [2.0.0] - 2026-11-04
 
 ### Changed

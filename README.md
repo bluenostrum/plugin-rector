@@ -97,6 +97,41 @@ with a configuration error and changes nothing:
 - A rule that is no Rector rule class.
 - A field or setting it does not know.
 
+## Exclusions
+
+What is no code to check at all, for any tool (fixtures, generated files, a test project), goes
+once under `extra.bluenostrum.exclude`, which every bluenostrum tool plugin reads; Rector skips
+each path it matches for every rule, as a skip without `rules` does:
+
+```json
+"extra": {
+    "bluenostrum": {
+        "exclude": [
+            {
+                "paths": ["tests/Rule/*/Fixture", "src/Generated/Schema.php"],
+                "reason": "Fixtures and generated code are no code to check."
+            }
+        ]
+    }
+}
+```
+
+| Field | Holds |
+|---|---|
+| `paths` | Paths relative to the root; a `*` matches any characters within one path segment, never across `/` |
+| `reason` | Why no tool checks the paths |
+
+Each path or pattern is expanded against the root when Rector starts, and each file or directory
+it matches is skipped; a directory is skipped whole, so a file written into it later, such as the
+input `AbstractRectorTestCase` writes beside a fixture, is skipped too. The preset refuses, with
+every problem at once and the problems of `extra.bluenostrum.rector`:
+
+- An exclude that is no list, or an entry that is no object of `paths` and `reason`, or holds
+  another field.
+- An entry without `reason`, or without `paths`.
+- A path that is absolute, climbs out with `..`, is the root itself, matches nothing, or is or
+  matches all of `bin`, `public`, `src` or `tests`.
+
 `Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
 paths, root files and cache.
 

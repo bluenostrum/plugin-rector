@@ -31,10 +31,38 @@ final class SettingsTest extends TestCase
     private const string NO_REASON = '.reason must say why Rector cannot change the code there: '
         . 'no skip goes without one.';
 
+    private const string EXCLUDE = 'extra.bluenostrum.exclude';
+
+    private const string NO_EXCLUSION_REASON = '.reason must say why no tool checks the paths: '
+        . 'no exclusion goes without one.';
+
     private const array VALID = [
         'paths' => ['tests/Fixture'],
         'reason' => 'Fixtures hold input and expected output.',
     ];
+
+    private const array VALID_EXCLUSION = [
+        'paths' => ['docs'],
+        'reason' => 'The examples are no code of the project.',
+    ];
+
+    /** @param list<string> $problems */
+    private function assertRefused(Project $project, array $problems): void
+    {
+        try {
+            Settings::of($project);
+        } catch (InvalidSettings $invalidSettings) {
+            // The whole message, so a problem too many or too few fails the test.
+            Assert::assertSame(
+                $project->file() . " weakens the Rector configuration:\n- " . implode("\n- ", $problems),
+                $invalidSettings->getMessage(),
+            );
+
+            return;
+        }
+
+        Assert::fail('The settings were taken.');
+    }
 
     /**
      * The valid skip with the fields replaced.
@@ -49,15 +77,50 @@ final class SettingsTest extends TestCase
     }
 
     /**
-     * A project with src/, tests/, config/ and resources/migrations/ analysed, and a docs/ directory
-     * that is not, whose composer.json holds the settings.
+     * The project of project() with bin/ and public/ too, and fixtures of two rules, whose
+     * composer.json holds the exclusions besides the settings.
      */
-    private function project(TemporaryProject $directory, mixed $settings): Project
+    private function excluding(TemporaryProject $directory, mixed $exclude, mixed $settings = null): Project
+    {
+        $files = [
+            'bin/console',
+            'public/index.php',
+            'tests/Rule/A/Fixture/a.php.inc',
+            'tests/Rule/B/Fixture/b.php.inc',
+            'docs/a[1].php',
+        ];
+
+        foreach ($files as $file) {
+            $directory->write($file);
+        }
+
+        return $this->project($directory, $settings, ['exclude' => $exclude]);
+    }
+
+    /**
+     * The valid exclusion with the fields replaced.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private static function exclusion(array $fields): array
+    {
+        return array_replace(self::VALID_EXCLUSION, $fields);
+    }
+
+    /**
+     * A project with src/, tests/, config/ and resources/migrations/ analysed, and a docs/ directory
+     * that is not, whose composer.json holds the settings, and $bluenostrum besides them.
+     *
+     * @param array<string, mixed> $bluenostrum
+     */
+    private function project(TemporaryProject $directory, mixed $settings, array $bluenostrum = []): Project
     {
         $directory->composer([
             'autoload' => ['psr-4' => ['Acme\\' => 'src/', 'Migrations\\' => 'resources/migrations/']],
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
-            'extra' => ['bluenostrum' => ['rector' => $settings]],
+            'extra' => ['bluenostrum' => ['rector' => $settings, ...$bluenostrum]],
         ]);
 
         $files = [
@@ -77,6 +140,152 @@ final class SettingsTest extends TestCase
         }
 
         return Project::at($directory->root);
+    }
+
+    /** @return iterable<string, array{0: mixed, 1: list<string>, 2?: mixed}> */
+    public static function provideRefusedExclusions(): iterable
+    {
+        foreach (['a string' => 'docs', 'a map' => ['first' => self::VALID_EXCLUSION]] as $name => $exclude) {
+            yield 'exclusions that are ' . $name => [$exclude, [self::EXCLUDE . ' must be a list of exclusions.']];
+        }
+
+        foreach (['a string' => 'docs', 'an empty list' => [], 'a list' => ['docs']] as $name => $entry) {
+            yield 'an exclusion that is ' . $name => [
+                [self::VALID_EXCLUSION, $entry],
+                [self::EXCLUDE . '[1] must be an object of paths and reason.'],
+            ];
+        }
+
+        yield 'an unknown field' => [
+            [self::exclusion(['rules' => ['X']])],
+            [self::EXCLUDE . '[0].rules is no setting: an exclusion holds paths and reason.'],
+        ];
+
+        $malformed = ['missing' => null, 'empty' => [], 'a string' => 'docs', 'a map' => ['a' => 'docs']];
+
+        foreach ($malformed as $name => $paths) {
+            yield 'paths ' . $name => [
+                [self::exclusion(['paths' => $paths])],
+                [self::EXCLUDE . '[0].paths must list at least one path.'],
+            ];
+        }
+
+        foreach (['an empty path' => ['docs', ''], 'a blank path' => [" \t"], 'a number' => [1]] as $name => $paths) {
+            yield 'paths with ' . $name => [
+                [self::exclusion(['paths' => $paths])],
+                [self::EXCLUDE . '[0].paths must hold paths only.'],
+            ];
+        }
+
+        foreach (['missing' => null, 'empty' => '', 'blank' => " \t", 'a number' => 1] as $name => $reason) {
+            yield 'a reason ' . $name => [
+                [self::exclusion(['reason' => $reason])],
+                [self::EXCLUDE . '[0]' . self::NO_EXCLUSION_REASON],
+            ];
+        }
+
+        foreach (['/docs', '../shared', 'docs/../src', '..'] as $path) {
+            yield 'the path ' . $path => [
+                [self::exclusion(['paths' => [$path]])],
+                [
+                    self::EXCLUDE . '[0].paths holds "' . $path . '", which is no path inside the project: name one '
+                    . 'relative to the root, without "..".',
+                ],
+            ];
+        }
+
+        foreach (['.', './', './/.'] as $path) {
+            yield 'the root as ' . $path => [
+                [self::exclusion(['paths' => [$path]])],
+                [
+                    self::EXCLUDE . '[0].paths holds "' . $path . '", which is the whole project: name the files or '
+                    . 'directories in it that no tool checks.',
+                ],
+            ];
+        }
+
+        foreach (['docs/missing.php', 'docs/*.txt', 'tests/*/a.php.inc', 'docs/a?1].php'] as $path) {
+            yield 'the path ' . $path . ' matching nothing' => [
+                [self::exclusion(['paths' => [$path]])],
+                [self::EXCLUDE . '[0].paths holds "' . $path . '", which matches nothing.'],
+            ];
+        }
+
+        $layout = ['bin' => 'bin', 'public/' => 'public', 'src' => 'src', './tests/' => 'tests', 's*' => 'src'];
+
+        foreach ($layout as $path => $covered) {
+            yield 'the path ' . $path . ' covering ' . $covered => [
+                [self::exclusion(['paths' => [$path]])],
+                [
+                    self::EXCLUDE . '[0].paths holds "' . $path . '", which covers all of ' . $covered . '/: name the '
+                    . 'files or directories inside it that no tool checks.',
+                ],
+            ];
+        }
+
+        yield 'a pattern covering every layout directory' => [
+            [self::exclusion(['paths' => ['*']])],
+            array_map(
+                static fn (string $covered): string => self::EXCLUDE . '[0].paths holds "*", which covers all of '
+                    . $covered . '/: name the files or directories inside it that no tool checks.',
+                ['bin', 'public', 'src', 'tests'],
+            ),
+        ];
+
+        yield 'every problem of every exclusion and skip at once' => [
+            [
+                self::VALID_EXCLUSION,
+                ['paths' => ['../docs', 'docs', 'docs/gone'], 'reason' => '', 'rules' => []],
+                'docs',
+                self::exclusion(['paths' => ['tests']]),
+            ],
+            [
+                self::EXCLUDE . '[1].rules is no setting: an exclusion holds paths and reason.',
+                self::EXCLUDE . '[1].paths holds "../docs", which is no path inside the project: name one relative '
+                . 'to the root, without "..".',
+                self::EXCLUDE . '[1].paths holds "docs/gone", which matches nothing.',
+                self::EXCLUDE . '[1]' . self::NO_EXCLUSION_REASON,
+                self::EXCLUDE . '[2] must be an object of paths and reason.',
+                self::EXCLUDE . '[3].paths holds "tests", which covers all of tests/: name the files or directories '
+                . 'inside it that no tool checks.',
+                self::AT . '.skip[0]' . self::NO_REASON,
+            ],
+            ['skip' => [self::entry(['reason' => ''])]],
+        ];
+    }
+
+    /**
+     * Exclusions, with skips of extra.bluenostrum.rector, and the paths skipped for every rule,
+     * relative to the root.
+     *
+     * @return iterable<string, array{mixed, mixed, list<string>}>
+     */
+    public static function provideValidExclusions(): iterable
+    {
+        yield 'none' => [null, null, []];
+
+        yield 'an empty list' => [[], null, []];
+
+        yield 'a directory, a file, a pattern and a bracket' => [
+            [
+                ['paths' => ['./docs/'], 'reason' => 'R.'],
+                ['paths' => ['tests/Rule/*/Fixture', 'srcx/D.php', 'docs/a[1].php'], 'reason' => 'R.'],
+            ],
+            null,
+            ['docs', 'tests/Rule/A/Fixture', 'tests/Rule/B/Fixture', 'srcx/D.php', 'docs/a[1].php'],
+        ];
+
+        yield 'a pattern within one segment' => [
+            [self::exclusion(['paths' => ['docs/*.php', 'resources/mig*']])],
+            null,
+            ['docs/a[1].php', 'docs/example.php', 'resources/migr', 'resources/migrations'],
+        ];
+
+        yield 'exclusions, then skips' => [
+            [self::VALID_EXCLUSION],
+            ['skip' => [self::VALID]],
+            ['docs', 'tests/Fixture'],
+        ];
     }
 
     /**
@@ -319,27 +528,36 @@ final class SettingsTest extends TestCase
     }
 
     /** @param list<string> $problems */
+    #[DataProvider('provideRefusedExclusions')]
+    #[TestDox('Exclusions that are invalid are refused with every problem: $_dataName')]
+    public function testRefusesInvalidExclusions(mixed $exclude, array $problems, mixed $settings = null): void
+    {
+        $directory = new TemporaryProject();
+
+        $this->assertRefused($this->excluding($directory, $exclude, $settings), $problems);
+    }
+
+    /** @param list<string> $problems */
     #[DataProvider('provideWeakenedSettings')]
     #[TestDox('Settings that weaken the preset are refused with every problem: $_dataName')]
     public function testRefusesWeakenedSettings(mixed $settings, array $problems): void
     {
         $directory = new TemporaryProject();
 
-        $project = $this->project($directory, $settings);
+        $this->assertRefused($this->project($directory, $settings), $problems);
+    }
 
-        try {
-            Settings::of($project);
-        } catch (InvalidSettings $invalidSettings) {
-            // The whole message, so a problem too many or too few fails the test.
-            Assert::assertSame(
-                $project->file() . " weakens the Rector configuration:\n- " . implode("\n- ", $problems),
-                $invalidSettings->getMessage(),
-            );
+    /** @param list<string> $paths relative to the root */
+    #[DataProvider('provideValidExclusions')]
+    #[TestDox('Exclusions are skipped for every rule, before the skips: $_dataName')]
+    public function testTakesExclusions(mixed $exclude, mixed $settings, array $paths): void
+    {
+        $directory = new TemporaryProject();
 
-            return;
-        }
-
-        Assert::fail('The settings were taken.');
+        Assert::assertSame(
+            array_map(static fn (string $path): string => $directory->root . '/' . $path, $paths),
+            Settings::of($this->excluding($directory, $exclude, $settings)),
+        );
     }
 
     /**
