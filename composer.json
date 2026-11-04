@@ -181,11 +181,11 @@
     "scripts": {
         "rector": [
             "@putenv XDEBUG_MODE=off",
-            "rector process --dry-run"
+            "rector process --dry-run --config config/rector.php"
         ],
         "rector-fix": [
             "@putenv XDEBUG_MODE=off",
-            "rector process"
+            "rector process --config config/rector.php"
         ]
     }
 }
