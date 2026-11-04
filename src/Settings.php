@@ -61,23 +61,16 @@ final class Settings
         return null;
     }
 
-    /** Whether $relative lies strictly inside a path the preset analyses. */
+    /**
+     * Whether $relative lies strictly inside a path the preset analyses; covered() has refused it
+     * already when it is one of those paths.
+     */
     private function inside(string $relative): bool
     {
         return array_any(
             $this->project->relativePaths(),
-            static fn (string $analysed): bool => str_starts_with($relative . '/', $analysed . '/'),
+            static fn (string $analysed): bool => str_starts_with($relative, $analysed . '/'),
         );
-    }
-
-    /**
-     * @param string|list<string> $value
-     *
-     * @return list<string>
-     */
-    private function list(string|array $value): array
-    {
-        return is_string($value) ? [$value] : $value;
     }
 
     /**
@@ -255,12 +248,13 @@ final class Settings
     }
 
     /**
-     * One entry of the skip list, added to $skip as withSkip() takes it: each path for every rule,
-     * or under each rule it names.
+     * One entry of the skip list, added as withSkip() takes it: each path to $all, skipped for
+     * every rule, or to $byRule under each rule it names.
      *
-     * @param array<int|string, string|list<string>> $skip
+     * @param list<string>                                       $all
+     * @param array<class-string<RectorInterface>, list<string>> $byRule
      */
-    private function skip(string $at, mixed $entry, array &$skip): void
+    private function skip(string $at, mixed $entry, array &$all, array &$byRule): void
     {
         if (! is_array($entry) || array_is_list($entry)) {
             $this->problems[] = sprintf('%s must be an object of paths, rules and reason.', $at);
@@ -283,15 +277,11 @@ final class Settings
         $this->reason($at, $entry['reason'] ?? null);
 
         if ($rules === []) {
-            foreach ($paths as $path) {
-                $skip[] = $path;
-            }
-
-            return;
+            $all = [...$all, ...$paths];
         }
 
         foreach ($rules as $rule) {
-            $skip[$rule] = [...$this->list($skip[$rule] ?? []), ...$paths];
+            $byRule[$rule] = [...$byRule[$rule] ?? [], ...$paths];
         }
     }
 
@@ -330,13 +320,15 @@ final class Settings
             return [];
         }
 
-        $skip = [];
+        $all = [];
+
+        $byRule = [];
 
         foreach (array_keys($entries) as $index) {
-            $this->skip(sprintf('%s.skip[%d]', self::AT, $index), $entries[$index], $skip);
+            $this->skip(sprintf('%s.skip[%d]', self::AT, $index), $entries[$index], $all, $byRule);
         }
 
-        return $skip;
+        return [...$all, ...$byRule];
     }
 
     /**
