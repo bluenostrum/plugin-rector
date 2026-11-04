@@ -16,13 +16,13 @@
         "rector/rector": "^2.8"
     },
     "require-dev": {
-        "bluenostrum/plugin-captainhook": "^2.0",
-        "bluenostrum/plugin-dependency-analyser": "^2.1",
+        "bluenostrum/plugin-captainhook": "^2.1",
+        "bluenostrum/plugin-dependency-analyser": "^2.2",
         "bluenostrum/plugin-infection": "^2.0",
-        "bluenostrum/plugin-phpcs": "^2.0",
-        "bluenostrum/plugin-phpstan": "^2.0",
-        "bluenostrum/plugin-phpunit": "^1.0",
-        "bluenostrum/plugin-psalm": "^1.0",
+        "bluenostrum/plugin-phpcs": "^2.1",
+        "bluenostrum/plugin-phpstan": "^2.1",
+        "bluenostrum/plugin-phpunit": "^1.1",
+        "bluenostrum/plugin-psalm": "^1.1",
         "composer/composer": "^2.10",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.6",
@@ -118,26 +118,14 @@
                     }
                 ]
             },
-            "phpcs": {
-                "exclude": [
-                    {
-                        "paths": [
-                            "tests/Rule/*/Fixture/*"
-                        ],
-                        "reason": "Rector rule fixtures hold input and expected output; they are not code to style."
-                    }
-                ]
-            },
-            "phpstan": {
-                "excludePaths": [
-                    {
-                        "paths": [
-                            "tests/Rule/*/Fixture/*"
-                        ],
-                        "reason": "AbstractRectorTestCase writes each fixture's input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind; they are not code to analyse."
-                    }
-                ]
-            },
+            "exclude": [
+                {
+                    "paths": [
+                        "tests/Rule/*/Fixture"
+                    ],
+                    "reason": "Rector rule fixtures hold input and expected output; AbstractRectorTestCase writes each input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind."
+                }
+            ],
             "phpunit": {
                 "ini": {
                     "zend.assertions": "0"
@@ -164,16 +152,6 @@
                             "tests/PhpStanParityTest.php"
                         ],
                         "reason": "The parity test's autoloader includes the fixture halves it writes at run time."
-                    }
-                ]
-            },
-            "rector": {
-                "skip": [
-                    {
-                        "paths": [
-                            "tests/Rule/*/Fixture/*"
-                        ],
-                        "reason": "AbstractRectorTestCase writes each fixture's input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind; they are not code to rewrite."
                     }
                 ]
             }
