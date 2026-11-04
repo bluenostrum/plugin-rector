@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A repository's skips move from `rector.php` to `extra.bluenostrum.rector.skip` in `composer.json`: each entry names a reason, the paths it covers and, to skip some rules only, their classes. The preset refuses, with every problem at once, a skip without a reason or paths, a path outside the project, missing, in no analysed path or covering one whole, a pattern that starts at all of one, and a rule that is no Rector rule class; Rector then stops with a configuration error and changes nothing. `Preset::for()` takes no `withSkip()` from a repository any more, since no repository writes a `rector.php`.
 - `ProjectPaths` is `Project`, which also reads the settings.
 - The repository itself takes the other tools from the sibling plugins at 2.0, as its consumers do: the scripts and the hand-written `phpcs.xml.dist` and `phpstan.neon` are gone, and its own `rector` script, a dry run on the shipped `config/rector.php`, is joined by `rector-fix`; the root `rector.php` is gone.
+- The repository runs Psalm through `bluenostrum/plugin-psalm`: `psalm.xml` is gone, and what it added to the shared configuration lives under `extra.bluenostrum.psalm` in `composer.json`. The plugin brings Psalm 7 itself, so `vimeo/psalm` leaves `require-dev`.
 
 ### Removed
 

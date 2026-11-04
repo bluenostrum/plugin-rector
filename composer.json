@@ -21,12 +21,12 @@
         "bluenostrum/plugin-infection": "^2.0",
         "bluenostrum/plugin-phpcs": "^2.0",
         "bluenostrum/plugin-phpstan": "^2.0",
+        "bluenostrum/plugin-psalm": "^1.0",
         "composer/composer": "^2.10",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
         "symfony/process": "^8.1",
-        "vimeo/psalm": "^7.0.0",
         "webmozart/assert": "^2.5"
     },
     "repositories": [
@@ -54,6 +54,11 @@
             "name": "plugin-dependency-analyser",
             "type": "vcs",
             "url": "https://github.com/bluenostrum/plugin-dependency-analyser"
+        },
+        {
+            "name": "plugin-psalm",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-psalm"
         }
     ],
     "autoload": {
@@ -73,6 +78,7 @@
             "bluenostrum/plugin-infection": true,
             "bluenostrum/plugin-phpcs": true,
             "bluenostrum/plugin-phpstan": true,
+            "bluenostrum/plugin-psalm": true,
             "captainhook/captainhook-phar": true,
             "captainhook/plugin-composer": true,
             "dealerdirect/phpcodesniffer-composer-installer": true,
@@ -159,6 +165,24 @@
                 "settings": "rector",
                 "verify": [
                     "rector"
+                ]
+            },
+            "psalm": {
+                "suppress": [
+                    {
+                        "issue": "PropertyNotSetInConstructor",
+                        "paths": [
+                            "src/Rule"
+                        ],
+                        "reason": "Rector sets AbstractRector's services through autowire() after construction."
+                    },
+                    {
+                        "issue": "UnresolvableInclude",
+                        "paths": [
+                            "tests/PhpStanParityTest.php"
+                        ],
+                        "reason": "The parity test's autoloader includes the fixture halves it writes at run time."
+                    }
                 ]
             },
             "rector": {
