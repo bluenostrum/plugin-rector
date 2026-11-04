@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProjectPaths` is `Project`, which also reads the settings.
 - The repository itself takes the other tools from the sibling plugins at 2.0, as its consumers do: the scripts and the hand-written `phpcs.xml.dist` and `phpstan.neon` are gone, and its own `rector` script, a dry run on the shipped `config/rector.php`, is joined by `rector-fix`; the root `rector.php` is gone.
 - The repository runs Psalm through `bluenostrum/plugin-psalm`: `psalm.xml` is gone, and what it added to the shared configuration lives under `extra.bluenostrum.psalm` in `composer.json`. The plugin brings Psalm 7 itself, so `vimeo/psalm` leaves `require-dev`.
+- The repository runs PHPUnit through `bluenostrum/plugin-phpunit`: `phpunit.xml.dist` is gone, its suites and settings live under `extra.bluenostrum.phpunit` in `composer.json`, and the plugin brings PHPUnit itself; `phpunit/phpunit` stays in `require-dev` only because the rules name PHPUnit classes in production code.
 
 ### Removed
 

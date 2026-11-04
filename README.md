@@ -20,13 +20,13 @@ The package is private; declare it as a VCS repository next to `plugin-phpcs` an
 composer require --dev bluenostrum/plugin-rector
 ```
 
-The package is a Composer plugin; allow it in `config.allow-plugins`, and delete the repository's
+The package is a Composer plugin; allow it in `config.allow-plugins`, through the `bluenostrum/plugin-*` pattern that covers every bluenostrum plugin, and delete the repository's
 `rector.php` and its `rector` script, which the command replaces:
 
 ```json
 "config": {
     "allow-plugins": {
-        "bluenostrum/plugin-rector": true
+        "bluenostrum/plugin-*": true
     }
 }
 ```
