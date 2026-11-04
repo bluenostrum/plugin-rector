@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-04
+
 ### Changed
 
 - The package is a Composer plugin providing `composer rector`: Rector on the package's `config/rector.php`, which is `Preset::for()` over the repository Rector runs from, as a dry run that fails when a file would change, or with `--fix` rewriting the files. The command line is the package's, so nothing narrows the run; a repository deletes its `rector.php` and its `rector` script and allows the plugin in `config.allow-plugins`. `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`.
@@ -77,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/1.3.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/bluenostrum/plugin-rector/compare/1.3.0...2.0.0
 [1.3.0]: https://github.com/bluenostrum/plugin-rector/compare/1.2.2...1.3.0
 [1.2.2]: https://github.com/bluenostrum/plugin-rector/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/bluenostrum/plugin-rector/compare/1.2.0...1.2.1
