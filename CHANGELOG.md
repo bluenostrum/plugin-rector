@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-04
+
 ### Added
 
 - `extra.bluenostrum.exclude`, the paths that hold no code to check, listed once for every bluenostrum tool plugin: each entry names `paths` and a `reason`, and Rector skips every file or directory a path matches for every rule. Only `*` is a wildcard, within one path segment. A directory is skipped as `<directory>/*`: every file under it, those written into it later included, and no sibling that only starts with its name. The preset refuses, with every problem at once and after those of `extra.bluenostrum.rector`, an exclude that is no list, an entry that is no object of `paths` and `reason`, a missing reason or paths, and a path that is absolute, climbs with `..`, is the root, matches nothing, or covers all of `bin`, `public`, `src` or `tests` by matching the directory or every entry directly inside it.
@@ -83,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.0.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.1.0...HEAD
+[2.1.0]: https://github.com/bluenostrum/plugin-rector/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/bluenostrum/plugin-rector/compare/1.3.0...2.0.0
 [1.3.0]: https://github.com/bluenostrum/plugin-rector/compare/1.2.2...1.3.0
 [1.2.2]: https://github.com/bluenostrum/plugin-rector/compare/1.2.1...1.2.2
