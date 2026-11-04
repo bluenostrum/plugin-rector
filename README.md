@@ -119,18 +119,23 @@ each path it matches for every rule, as a skip without `rules` does:
 | Field | Holds |
 |---|---|
 | `paths` | Paths relative to the root; a `*` matches any characters within one path segment, never across `/` |
-| `reason` | Why no tool checks the paths |
+| `reason` | Why the paths hold no code to check |
 
-Each path or pattern is expanded against the root when Rector starts, and each file or directory
-it matches is skipped; a directory is skipped whole, so a file written into it later, such as the
-input `AbstractRectorTestCase` writes beside a fixture, is skipped too. The preset refuses, with
-every problem at once and the problems of `extra.bluenostrum.rector`:
+Only `*` is a wildcard: `?` and `[` are taken as they are. Each path or pattern is expanded
+against the root when Rector starts, and each file or directory it matches is skipped for every
+rule. A directory is passed to Rector as `<directory>/*`, so every file under it is skipped, one
+written into it later included, such as the input `AbstractRectorTestCase` writes beside a
+fixture, while a sibling that only starts with its name (`tests/FixtureTest.php`,
+`tests/Fixtures/` beside `tests/Fixture`) is not. The preset refuses, with every problem at once,
+after the problems of `extra.bluenostrum.rector`:
 
 - An exclude that is no list, or an entry that is no object of `paths` and `reason`, or holds
   another field.
 - An entry without `reason`, or without `paths`.
-- A path that is absolute, climbs out with `..`, is the root itself, matches nothing, or is or
-  matches all of `bin`, `public`, `src` or `tests`.
+- A path that is absolute, climbs out with `..`, is the root itself, or matches nothing.
+- A path that covers all of `bin`, `public`, `src` or `tests`: it matches the directory, or
+  every entry directly inside it, dotfiles included (`src/*`, or `src/*.php` when `src` holds
+  PHP files only).
 
 `Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
 paths, root files and cache.

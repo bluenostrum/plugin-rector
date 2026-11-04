@@ -21,11 +21,13 @@ use PHPUnit\Framework\TestCase;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\Option;
 use Rector\Configuration\Parameter\SimpleParameterProvider;
+use Rector\DependencyInjection\LazyContainerFactory;
 use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\NoSetupWithParentCallOverrideRector;
 use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Set\ValueObject\SetList;
+use Rector\Skipper\Skipper\PathSkipper;
 use Rector\Symfony\Set\SymfonySetList;
 use Rector\Symfony\Symfony40\Rector\MethodCall\ContainerBuilderCompileEnvArgumentRector;
 use RuntimeException;
@@ -180,7 +182,7 @@ final class PresetTest extends TestCase
 
         Assert::assertContains($project->root . '/src/Legacy', $skip);
 
-        Assert::assertContains($project->root . '/src/Rule/Fixture', $skip);
+        Assert::assertContains($project->root . '/src/Rule/Fixture/*', $skip);
 
         Assert::assertSame([$project->root . '/src/A.php'], $skip[IsNullToIdenticalNullRector::class] ?? null);
 
@@ -251,5 +253,48 @@ final class PresetTest extends TestCase
         ));
 
         Preset::for($project->root);
+    }
+
+    /**
+     * Through Rector's own path skipper, in a separate process for the reason
+     * testForAppliesTheProjectConfiguration() gives: an excluded directory skips every file under
+     * it, one written after the configuration included, and no sibling that only starts with its
+     * name.
+     */
+    #[RunInSeparateProcess]
+    #[TestDox('for() skips an excluded directory whole, later files included, and stops at its boundary')]
+    public function testForSkipsAnExcludedDirectoryAtItsBoundary(): void
+    {
+        $project = new TemporaryProject();
+
+        $project->composer([
+            'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
+            'extra' => ['bluenostrum' => ['exclude' => [['paths' => ['tests/Fixture'], 'reason' => 'Fixtures.']]]],
+        ]);
+
+        foreach (['src/A.php', 'tests/Fixture/a.php', 'tests/FixtureTest.php', 'tests/Fixtures/b.php'] as $file) {
+            $project->write($file);
+        }
+
+        $project->write('vendor/composer/installed.json', '{"packages": []}');
+
+        chdir($project->root);
+
+        $rectorConfig = new LazyContainerFactory()->create();
+
+        Preset::for($project->root)($rectorConfig);
+
+        $project->write('tests/Fixture/Later/c.php');
+
+        $pathSkipper = $rectorConfig->make(PathSkipper::class);
+
+        foreach (['tests/Fixture/a.php', 'tests/Fixture/Later/c.php'] as $file) {
+            Assert::assertNotNull($pathSkipper->matchSkippedPath($project->root . '/' . $file), $file);
+        }
+
+        foreach (['tests/FixtureTest.php', 'tests/Fixtures/b.php', 'src/A.php'] as $file) {
+            Assert::assertNull($pathSkipper->matchSkippedPath($project->root . '/' . $file), $file);
+        }
     }
 }

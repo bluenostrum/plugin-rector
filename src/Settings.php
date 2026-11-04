@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector;
 
+use FilesystemIterator;
 use Rector\Contract\Rector\RectorInterface;
 
 use function addcslashes;
 use function array_any;
-use function array_intersect;
+use function array_diff;
+use function array_filter;
 use function array_is_list;
 use function array_keys;
 use function array_map;
@@ -18,11 +20,11 @@ use function glob;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_dir;
 use function is_string;
 use function is_subclass_of;
 use function sprintf;
 use function str_starts_with;
-use function strlen;
 use function strpbrk;
 use function substr;
 use function trim;
@@ -78,6 +80,34 @@ final class Settings
     }
 
     /**
+     * Whether the absolute $matches cover all of the layout $directory: match it, or every entry
+     * directly inside it, dotfiles included, when it holds any.
+     *
+     * @param list<string> $matches
+     */
+    private function covers(string $directory, array $matches): bool
+    {
+        $path = $this->project->root . '/' . $directory;
+
+        if (in_array($path, $matches, true)) {
+            return true;
+        }
+
+        if (! is_dir($path)) {
+            return false;
+        }
+
+        $entries = [];
+
+        // Each entry as an SplFileInfo, whose string is its path, as glob() gives the matches.
+        foreach (new FilesystemIterator($path) as $entry) {
+            $entries[] = $entry;
+        }
+
+        return $entries !== [] && array_diff($entries, $matches) === [];
+    }
+
+    /**
      * The paths extra.bluenostrum.exclude keeps from every tool, as absolute ones for withSkip().
      *
      * @return list<string>
@@ -89,7 +119,10 @@ final class Settings
         }
 
         if (! is_array($entries) || ! array_is_list($entries)) {
-            $this->problems[] = sprintf('%s must be a list of exclusions.', self::EXCLUDE);
+            $this->problems[] = sprintf(
+                '%s must be a list of exclusions, each an object of paths and reason.',
+                self::EXCLUDE,
+            );
 
             return [];
         }
@@ -130,7 +163,7 @@ final class Settings
             $paths = [...$paths, ...$this->matches($at, $path)];
         }
 
-        $this->reason($at, $entry['reason'] ?? null, 'no tool checks the paths', 'exclusion');
+        $this->reason($at, $entry['reason'] ?? null, 'the paths hold no code to check', 'exclusion');
 
         return $paths;
     }
@@ -148,10 +181,11 @@ final class Settings
     }
 
     /**
-     * The files and directories one path of an exclusion matches, as absolute ones, after checking
-     * it lies in the project, matches something and covers neither the root nor a whole layout
-     * directory. A "*" matches within one segment; every other character is taken as it is. A
-     * directory is skipped whole, so a file written into it later is skipped too.
+     * The files and directories one path of an exclusion matches, as withSkip() entries, after
+     * checking it lies in the project, matches something and covers neither the root nor a whole
+     * layout directory. A "*" matches within one segment; every other character is taken as it is.
+     * A directory becomes "<directory>/*": Rector skips every file under it, those written into it
+     * later included, and no sibling that only starts with its name, as the bare path would.
      *
      * @return list<string>
      */
@@ -169,7 +203,7 @@ final class Settings
                 )
                 : sprintf(
                     '%s.paths holds "%s", which is the whole project: '
-                    . 'name the files or directories in it that no tool checks.',
+                    . 'name the files or directories in it that hold no code to check.',
                     $at,
                     $path,
                 );
@@ -182,22 +216,25 @@ final class Settings
         $matches = glob(addcslashes($root, '*?[') . '/' . addcslashes($relative, '?['));
 
         if ($matches !== false && $matches !== []) {
-            $layout = array_intersect(
-                array_map(static fn (string $match): string => substr($match, strlen($root) + 1), $matches),
+            $layout = array_filter(
                 self::LAYOUT,
+                fn (string $directory): bool => $this->covers($directory, $matches),
             );
 
             foreach ($layout as $covered) {
                 $this->problems[] = sprintf(
                     '%s.paths holds "%s", which covers all of %s/: '
-                    . 'name the files or directories inside it that no tool checks.',
+                    . 'name the files or directories inside it that hold no code to check.',
                     $at,
                     $path,
                     $covered,
                 );
             }
 
-            return $matches;
+            return array_map(
+                static fn (string $match): string => is_dir($match) ? $match . '/*' : $match,
+                $matches,
+            );
         }
 
         $this->problems[] = sprintf('%s.paths holds "%s", which matches nothing.', $at, $path);
@@ -207,7 +244,7 @@ final class Settings
 
     /**
      * The skips of the project's composer.json, as Preset::for() passes them to withSkip(): the
-     * paths of extra.bluenostrum.exclude, then the skips of extra.bluenostrum.rector.
+     * skips of extra.bluenostrum.rector, then the paths of extra.bluenostrum.exclude.
      *
      * @return array<int|string, string|list<string>>
      *
@@ -217,15 +254,15 @@ final class Settings
     {
         $settings = new self($project);
 
-        $excluded = $settings->excludes($project->exclude());
-
         $skip = $settings->skips($project->settings());
+
+        $excluded = $settings->excludes($project->exclude());
 
         if ($settings->problems !== []) {
             throw InvalidSettings::of($project->file(), $settings->problems);
         }
 
-        return [...$excluded, ...$skip];
+        return [...$skip, ...$excluded];
     }
 
     /**
