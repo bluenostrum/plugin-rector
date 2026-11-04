@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `PhpStanParityTest` finds the fixture halves it writes through a Composer `ClassLoader` class map in place of its own autoloader, so the repository drops its Psalm `UnresolvableInclude` suppression and `FixtureClassFiles`.
+
 ## [2.1.0] - 2026-11-04
 
 ### Added

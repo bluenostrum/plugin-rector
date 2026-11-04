@@ -145,13 +145,6 @@
                             "src/Rule"
                         ],
                         "reason": "Rector sets AbstractRector's services through autowire() after construction."
-                    },
-                    {
-                        "issue": "UnresolvableInclude",
-                        "paths": [
-                            "tests/PhpStanParityTest.php"
-                        ],
-                        "reason": "The parity test's autoloader includes the fixture halves it writes at run time."
                     }
                 ]
             }

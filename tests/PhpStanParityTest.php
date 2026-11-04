@@ -18,6 +18,7 @@ use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
 use Bluenostrum\Rector\Rule\InheritedAssertCallToAssertRector;
 use Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector;
 use Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector;
+use Composer\Autoload\ClassLoader;
 use LogicException;
 use Override;
 use PHPStan\Analyser\Error;
@@ -48,7 +49,6 @@ use function preg_match;
 use function preg_match_all;
 use function preg_replace;
 use function sort;
-use function spl_autoload_register;
 use function sprintf;
 use function str_contains;
 use function str_replace;
@@ -129,9 +129,9 @@ final class PhpStanParityTest extends RuleTestCase
      * Writes each fixture half to its own file under WORK_DIRECTORY, in its own sub-namespace, so
      * the input and output declarations of a class do not meet.
      *
-     * PHPStan's test reflection finds a class only through Composer or a PHP autoloader, so an
-     * autoloader maps the classes a half declares to its file; PHPStan intercepts the include and
-     * reads the file without running it.
+     * PHPStan's test reflection finds a class only through Composer or a PHP autoloader, so a
+     * Composer class loader maps the classes a half declares to its file, under the case the half
+     * declares them in; PHPStan intercepts the include and reads the file without running it.
      *
      * @return iterable<string, array{string, string, string|null}>
      */
@@ -146,17 +146,9 @@ final class PhpStanParityTest extends RuleTestCase
         assert($stale !== false);
         array_map(unlink(...), $stale);
 
-        $classFiles = new FixtureClassFiles();
+        $classLoader = new ClassLoader();
 
-        spl_autoload_register(static function (string $class) use ($classFiles): void {
-            $file = $classFiles->fileOf($class);
-
-            if ($file === null) {
-                return;
-            }
-
-            require_once $file;
-        });
+        $classLoader->register();
 
         foreach (self::RULES as $fixerClass => $ruleClass) {
             $fixer = self::shortName($fixerClass);
@@ -174,11 +166,11 @@ final class PhpStanParityTest extends RuleTestCase
 
                 $halves = explode(self::SEPARATOR, $content, 2);
 
-                $output = count($halves) === 2 ? self::writeHalf($name, 'Output', $halves[1], $classFiles) : null;
+                $output = count($halves) === 2 ? self::writeHalf($name, 'Output', $halves[1], $classLoader) : null;
 
                 yield sprintf('%s %s', $fixer, basename($fixture)) => [
                     $ruleClass,
-                    self::writeHalf($name, 'Input', $halves[0], $classFiles),
+                    self::writeHalf($name, 'Input', $halves[0], $classLoader),
                     $output,
                 ];
             }
@@ -251,7 +243,7 @@ final class PhpStanParityTest extends RuleTestCase
         string $name,
         string $subNamespace,
         string $code,
-        FixtureClassFiles $classFiles,
+        ClassLoader $classLoader,
     ): string {
         $file = sprintf('%s/%s-%s.php', self::WORK_DIRECTORY, $name, $subNamespace);
 
@@ -264,7 +256,7 @@ final class PhpStanParityTest extends RuleTestCase
         preg_match_all('/^(?:(?:final|abstract|readonly) )*(?:class|interface|trait|enum) (\w+)/m', $code, $declared);
 
         foreach ($declared[1] as $className) {
-            $classFiles->add(($namespace[1] ?? '') . '\\' . $className, $file);
+            $classLoader->addClassMap([($namespace[1] ?? '') . '\\' . $className => $file]);
         }
 
         return $file;
