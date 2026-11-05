@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The repository drops its last Psalm suppression, `PropertyNotSetInConstructor` over all of `src/Rule`: a stub declares `AbstractRector`'s autowired services nullable instead, so a rule's own uninitialised property is reported again.
 - The package requires `bluenostrum/plugin-composer`, at run time since the preset reads the project inside Rector, and reads the project through it: `composer.json`, the settings problems and `extra.bluenostrum.exclude` come from the one copy every tool plugin shares, in place of this package's own `Project`, `InvalidSettings` and exclusion checks. `Preset::for()` throws `Bluenostrum\Composer\InvalidSettings` where it threw `Bluenostrum\Rector\InvalidSettings`. Every message stays as it was.
 - `AutoloadPaths` reads `composer.json` through `bluenostrum/plugin-composer`'s `Values`, which needs `^1.1`, in place of the package's own copies; the paths analysed do not change.
+- The preset turns on Rector's `earlyReturn` and `instanceOf` sets, so `composer rector --fix` rewrites the `else` branches `bluenostrum/plugin-phpstan`'s `NoElseRule` and `NoElseIfRule` only report, and simplifies `instanceof` checks. A repository's `composer rector` fails until it takes the rewrites once with `--fix`.
 
 ## [2.1.0] - 2026-11-04
 
