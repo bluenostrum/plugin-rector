@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `PhpStanParityTest` finds the fixture halves it writes through a Composer `ClassLoader` class map in place of its own autoloader, so the repository drops its Psalm `UnresolvableInclude` suppression and `FixtureClassFiles`.
+- The repository drops its last Psalm suppression, `PropertyNotSetInConstructor` over all of `src/Rule`: a stub declares `AbstractRector`'s autowired services nullable instead, so a rule's own uninitialised property is reported again.
 - The package requires `bluenostrum/plugin-composer`, at run time since the preset reads the project inside Rector, and reads the project through it: `composer.json`, the settings problems and `extra.bluenostrum.exclude` come from the one copy every tool plugin shares, in place of this package's own `Project`, `InvalidSettings` and exclusion checks. `Preset::for()` throws `Bluenostrum\Composer\InvalidSettings` where it threw `Bluenostrum\Rector\InvalidSettings`. Every message stays as it was.
 
 ## [2.1.0] - 2026-11-04

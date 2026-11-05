@@ -108,14 +108,8 @@
                 ]
             },
             "psalm": {
-                "suppress": [
-                    {
-                        "issue": "PropertyNotSetInConstructor",
-                        "paths": [
-                            "src/Rule"
-                        ],
-                        "reason": "Rector sets AbstractRector's services through autowire() after construction."
-                    }
+                "stubs": [
+                    "resources/stubs/rector.php"
                 ]
             }
         },
