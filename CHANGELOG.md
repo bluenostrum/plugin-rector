@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-11-05
+
+### Changed
+
+- The development requirements move to the current bluenostrum plugins, `bluenostrum/plugin-phpstan` `^2.4.0` among them. `PhpStanParityTest` names each plugin-phpstan rule by the error identifier it reports, since 2.4.0 replaced `NoCastFunctionRule` and `NoIsNullRule` with `ForbiddenFunctionRule` registrations; `CastFunctionToCastRector` and `IsNullToIdenticalNullRector` fix `bluenostrum.castFunction.forbidden` and `bluenostrum.isNull.forbidden` as before.
+
+### Fixed
+
+- The preset no longer turns on the `earlyReturn` and `instanceOf` sets 2.2.0 added: Rector deprecated both and left them empty, having moved their rules into `codeQuality` and `typeDeclarations`, which the preset already turns on. `composer rector --fix` rewrites the same code, the `else` branches `NoElseRule` and `NoElseIfRule` report included.
+
 ## [2.2.0] - 2026-11-05
 
 ### Changed
@@ -95,7 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.2.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.2.1...HEAD
+[2.2.1]: https://github.com/bluenostrum/plugin-rector/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/bluenostrum/plugin-rector/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/bluenostrum/plugin-rector/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/bluenostrum/plugin-rector/compare/1.3.0...2.0.0
