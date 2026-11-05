@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests;
 
-use Bluenostrum\PhpStan\Rule\NoCastFunctionRule;
+use Bluenostrum\PhpStan\Rule\ForbiddenFunctionRule;
 use Bluenostrum\PhpStan\Rule\NoInheritedAssertCallRule;
-use Bluenostrum\PhpStan\Rule\NoIsNullRule;
 use Bluenostrum\PhpStan\Rule\NoStringInterpolationRule;
 use Bluenostrum\PhpStan\Rule\RequiredDollarEndOnlyRule;
 use Bluenostrum\PhpStan\Rule\SensitiveParameterForwardingRule;
@@ -62,10 +61,13 @@ use function unlink;
  * fixer leaves unchanged, every line the rule reports must end in the LEFT_TO_PHPSTAN comment and
  * every line ending in it must be reported, so each case a fixer deliberately skips is named.
  *
+ * RULES names each rule by the error identifier it reports, since plugin-phpstan registers
+ * ForbiddenFunctionRule once per forbidden function set; getRule() builds it with the arguments
+ * of that registration in plugin-phpstan's extension.neon.
+ *
  * @extends RuleTestCase<
- *     NoCastFunctionRule
+ *     ForbiddenFunctionRule
  *     |NoInheritedAssertCallRule
- *     |NoIsNullRule
  *     |NoStringInterpolationRule
  *     |RequiredDollarEndOnlyRule
  *     |SensitiveParameterForwardingRule
@@ -81,32 +83,54 @@ final class PhpStanParityTest extends RuleTestCase
 
     private const string WORK_DIRECTORY = __DIR__ . '/../var/parity';
 
+    private const string CAST_FUNCTION = 'bluenostrum.castFunction.forbidden';
+
+    private const string IS_NULL = 'bluenostrum.isNull.forbidden';
+
+    private const string INHERITED_ASSERT_CALL = 'bluenostrum.test.inheritedAssertCall';
+
+    private const string STRING_INTERPOLATION = 'bluenostrum.stringInterpolation.forbidden';
+
+    private const string DOLLAR_END_ONLY = 'bluenostrum.regex.dollarEndOnly';
+
+    private const string SENSITIVE_PARAMETER_FORWARDED = 'bluenostrum.security.sensitiveParameterForwarded';
+
+    private const string SENSITIVE_PARAMETER_INHERITED = 'bluenostrum.security.sensitiveParameterInherited';
+
     private const array RULES = [
-        AddDollarEndOnlyModifierRector::class => RequiredDollarEndOnlyRule::class,
-        AddForwardedSensitiveParameterRector::class => SensitiveParameterForwardingRule::class,
-        AddInheritedSensitiveParameterRector::class => SensitiveParameterInheritanceRule::class,
-        CastFunctionToCastRector::class => NoCastFunctionRule::class,
-        InheritedAssertCallToAssertRector::class => NoInheritedAssertCallRule::class,
-        InterpolatedStringToSprintfRector::class => NoStringInterpolationRule::class,
-        IsNullToIdenticalNullRector::class => NoIsNullRule::class,
+        AddDollarEndOnlyModifierRector::class => self::DOLLAR_END_ONLY,
+        AddForwardedSensitiveParameterRector::class => self::SENSITIVE_PARAMETER_FORWARDED,
+        AddInheritedSensitiveParameterRector::class => self::SENSITIVE_PARAMETER_INHERITED,
+        CastFunctionToCastRector::class => self::CAST_FUNCTION,
+        InheritedAssertCallToAssertRector::class => self::INHERITED_ASSERT_CALL,
+        InterpolatedStringToSprintfRector::class => self::STRING_INTERPOLATION,
+        IsNullToIdenticalNullRector::class => self::IS_NULL,
     ];
 
-    private string $ruleClass = NoIsNullRule::class;
+    private string $ruleIdentifier = self::IS_NULL;
 
     #[Override]
     protected function getRule(): Rule
     {
-        return match ($this->ruleClass) {
-            NoCastFunctionRule::class => new NoCastFunctionRule(),
-            NoInheritedAssertCallRule::class => new NoInheritedAssertCallRule($this->createReflectionProvider()),
-            NoIsNullRule::class => new NoIsNullRule(),
-            NoStringInterpolationRule::class => new NoStringInterpolationRule(),
-            RequiredDollarEndOnlyRule::class => new RequiredDollarEndOnlyRule(),
-            SensitiveParameterForwardingRule::class => new SensitiveParameterForwardingRule(
+        return match ($this->ruleIdentifier) {
+            self::CAST_FUNCTION => new ForbiddenFunctionRule(
+                ['intval', 'floatval', 'strval', 'boolval', 'settype'],
+                self::CAST_FUNCTION,
+                'Use of %s() is not allowed. Use explicit type casting instead.',
+            ),
+            self::INHERITED_ASSERT_CALL => new NoInheritedAssertCallRule($this->createReflectionProvider()),
+            self::IS_NULL => new ForbiddenFunctionRule(
+                ['is_null'],
+                self::IS_NULL,
+                'Use of %s() is not allowed. Use === null instead.',
+            ),
+            self::STRING_INTERPOLATION => new NoStringInterpolationRule(),
+            self::DOLLAR_END_ONLY => new RequiredDollarEndOnlyRule(),
+            self::SENSITIVE_PARAMETER_FORWARDED => new SensitiveParameterForwardingRule(
                 $this->createReflectionProvider(),
             ),
-            SensitiveParameterInheritanceRule::class => new SensitiveParameterInheritanceRule(),
-            default => throw new LogicException(sprintf('No construction for %s.', $this->ruleClass)),
+            self::SENSITIVE_PARAMETER_INHERITED => new SensitiveParameterInheritanceRule(),
+            default => throw new LogicException(sprintf('No construction for %s.', $this->ruleIdentifier)),
         };
     }
 
@@ -150,7 +174,7 @@ final class PhpStanParityTest extends RuleTestCase
 
         $classLoader->register();
 
-        foreach (self::RULES as $fixerClass => $ruleClass) {
+        foreach (self::RULES as $fixerClass => $ruleIdentifier) {
             $fixer = self::shortName($fixerClass);
 
             $fixtures = glob(sprintf('%s/Rule/%s/Fixture/*.php.inc', __DIR__, $fixer));
@@ -169,7 +193,7 @@ final class PhpStanParityTest extends RuleTestCase
                 $output = count($halves) === 2 ? self::writeHalf($name, 'Output', $halves[1], $classLoader) : null;
 
                 yield sprintf('%s %s', $fixer, basename($fixture)) => [
-                    $ruleClass,
+                    $ruleIdentifier,
                     self::writeHalf($name, 'Input', $halves[0], $classLoader),
                     $output,
                 ];
@@ -216,9 +240,9 @@ final class PhpStanParityTest extends RuleTestCase
 
     #[DataProvider('provideFixtures')]
     #[TestDox('Fixes exactly what the PHPStan rule reports in the fixture')]
-    public function testFixtureMatchesRule(string $ruleClass, string $input, string|null $output): void
+    public function testFixtureMatchesRule(string $ruleIdentifier, string $input, string|null $output): void
     {
-        $this->ruleClass = $ruleClass;
+        $this->ruleIdentifier = $ruleIdentifier;
 
         if ($output === null) {
             Assert::assertSame(
@@ -226,7 +250,7 @@ final class PhpStanParityTest extends RuleTestCase
                 $this->reportedLines($input),
                 sprintf(
                     'The lines %s reports must be exactly those ending in "%s".',
-                    $ruleClass,
+                    $ruleIdentifier,
                     self::LEFT_TO_PHPSTAN,
                 ),
             );

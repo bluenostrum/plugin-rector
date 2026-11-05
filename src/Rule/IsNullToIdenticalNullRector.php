@@ -18,7 +18,8 @@ use Rector\RuleDoc\RuleDefinition;
 use function count;
 
 /**
- * The fixer for plugin-phpstan's NoIsNullRule: is_null($x) becomes $x === null.
+ * The fixer for plugin-phpstan's bluenostrum.isNull.forbidden (a ForbiddenFunctionRule): is_null($x)
+ * becomes $x === null.
  *
  * Only a call with exactly one argument is rewritten; a spread is left for PHPStan to report. A
  * first-class callable is left too; PHPStan does not report it.

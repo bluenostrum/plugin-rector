@@ -20,8 +20,9 @@ use Rector\RuleDoc\RuleDefinition;
 use function count;
 
 /**
- * The fixer for plugin-phpstan's NoCastFunctionRule: intval($x), floatval($x), strval($x) and
- * boolval($x) become (int) $x, (float) $x, (string) $x and (bool) $x.
+ * The fixer for plugin-phpstan's bluenostrum.castFunction.forbidden (a ForbiddenFunctionRule):
+ * intval($x), floatval($x), strval($x) and boolval($x) become (int) $x, (float) $x, (string) $x
+ * and (bool) $x.
  *
  * Only a call with exactly one argument is rewritten, so intval() with a base stays; settype()
  * assigns by reference and has no cast to become, so it is left, as is a spread, for PHPStan to
