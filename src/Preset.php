@@ -62,8 +62,6 @@ final class Preset
                 codingStyle: true,
                 typeDeclarations: true,
                 privatization: true,
-                instanceOf: true,
-                earlyReturn: true,
                 phpunitCodeQuality: true,
                 phpunitNarrowAsserts: true,
                 phpunitMockToStub: true,
