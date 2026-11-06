@@ -59,6 +59,33 @@ final readonly class Settings
     }
 
     /**
+     * The skips as withSkip() takes them: the paths of those naming no rule, skipped for every
+     * rule, then the paths of each rule.
+     *
+     * @param list<array{paths: list<string>, rules: list<class-string<RectorInterface>>}> $skips
+     *
+     * @return array<int|string, string|list<string>>
+     */
+    private function asWithSkip(array $skips): array
+    {
+        $all = [];
+
+        $byRule = [];
+
+        foreach ($skips as $skip) {
+            if ($skip['rules'] === []) {
+                $all = [...$all, ...$skip['paths']];
+            }
+
+            foreach ($skip['rules'] as $rule) {
+                $byRule[$rule] = [...$byRule[$rule] ?? [], ...$skip['paths']];
+            }
+        }
+
+        return [...$all, ...$byRule];
+    }
+
+    /**
      * The analysed path $relative covers whole, itself or one below it, relative to the root; null
      * when it covers none.
      */
@@ -229,18 +256,17 @@ final readonly class Settings
     }
 
     /**
-     * One entry of the skip list, added as withSkip() takes it: each path to $all, skipped for
-     * every rule, or to $byRule under each rule it names.
+     * One entry of the skip list: the paths it skips and the rules it skips them for, none for
+     * every rule; null when the entry is no skip.
      *
-     * @param list<string>                                       $all
-     * @param array<class-string<RectorInterface>, list<string>> $byRule
+     * @return array{paths: list<string>, rules: list<class-string<RectorInterface>>}|null
      */
-    private function skip(string $at, mixed $value, array &$all, array &$byRule): void
+    private function skip(string $at, mixed $value): array|null
     {
         $entry = $this->problems->entry($at, $value, self::FIELDS, 'a skip');
 
         if ($entry === null) {
-            return;
+            return null;
         }
 
         $paths = $this->skipPaths($at, $entry['paths'] ?? null);
@@ -249,13 +275,7 @@ final readonly class Settings
 
         $this->problems->reason($at, $entry['reason'] ?? null, 'Rector cannot change the code there', 'skip');
 
-        if ($rules === []) {
-            $all = [...$all, ...$paths];
-        }
-
-        foreach ($rules as $rule) {
-            $byRule[$rule] = [...$byRule[$rule] ?? [], ...$paths];
-        }
+        return ['paths' => $paths, 'rules' => $rules];
     }
 
     /**
@@ -320,14 +340,18 @@ final readonly class Settings
 
         $entries = $this->problems->list(self::AT . '.skip', $settings['skip'] ?? null, 'a list of skips');
 
-        $all = [];
-
-        $byRule = [];
+        $skips = [];
 
         foreach (array_keys($entries) as $index) {
-            $this->skip(sprintf('%s.skip[%d]', self::AT, $index), $entries[$index], $all, $byRule);
+            $skip = $this->skip(sprintf('%s.skip[%d]', self::AT, $index), $entries[$index]);
+
+            if ($skip === null) {
+                continue;
+            }
+
+            $skips[] = $skip;
         }
 
-        return [...$all, ...$byRule];
+        return $this->asWithSkip($skips);
     }
 }

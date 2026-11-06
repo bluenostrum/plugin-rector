@@ -162,7 +162,7 @@ final class PhpStanParityTest extends RuleTestCase
     public static function provideFixtures(): iterable
     {
         if (! is_dir(self::WORK_DIRECTORY)) {
-            mkdir(self::WORK_DIRECTORY, 0777, true);
+            mkdir(self::WORK_DIRECTORY, 0750, true);
         }
 
         $stale = glob(self::WORK_DIRECTORY . '/*.php');
