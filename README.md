@@ -181,3 +181,6 @@ PHPStan rejects. On code that already passes PHPStan they change nothing.
 Rector's printer targets PHP 7.4 syntax, so an attribute added to a parameter lands on its own line
 before it (`#[\SensitiveParameter]` then a newline, then `string $password`); phpcbf accepts the
 layout and imports the name, but does not join the lines.
+
+Each rule's tests run the code sample of its `getRuleDefinition()` through it, so the sample shows
+what the rule does, the line the printer breaks aside.

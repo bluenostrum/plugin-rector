@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The development requirements move to `bluenostrum/plugin-phpunit` `^1.2`, whose `composer coverage`, which `composer ci` now runs, fails unless the tests execute every line of `src/`. The package is covered to the line.
+- `RectorCommand` takes an optional `ProcessExecutor`, so a test runs the command in process and reads what Rector printed; Composer's own runs Rector otherwise. The command tests run in process, since coverage follows no child process, and `tests/Composer/run.php` is gone. `symfony/console` is a development requirement, for the tests' `CommandTester`.
+- Each rule's test runs the code samples of its `getRuleDefinition()` through it, so the documentation shows what the rule does.
+- `SensitiveParameterMarker::isMarked()` takes PHPStan's `ExtendedParameterReflection`, and `AddForwardedSensitiveParameterRector` reads a callee only when PHPStan resolves it to a function or an `ExtendedMethodReflection`, which every method it resolves is; the rewrites do not change.
+
 ## [2.2.1] - 2026-11-05
 
 ### Changed
