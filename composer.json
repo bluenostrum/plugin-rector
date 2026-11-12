@@ -17,11 +17,11 @@
         "rector/rector": "^2.8"
     },
     "require-dev": {
-        "bluenostrum/plugin-captainhook": "^2.3.0",
+        "bluenostrum/plugin-captainhook": "^2.3.1",
         "bluenostrum/plugin-dependency-analyser": "^2.2.1",
         "bluenostrum/plugin-infection": "^2.0.1",
-        "bluenostrum/plugin-phpcs": "^2.1.1",
-        "bluenostrum/plugin-phpstan": "^2.5.0",
+        "bluenostrum/plugin-phpcs": "^2.1.2",
+        "bluenostrum/plugin-phpstan": "^2.5.1",
         "bluenostrum/plugin-phpunit": "^1.2.0",
         "bluenostrum/plugin-psalm": "^1.1.2",
         "composer/composer": "^2.10",
