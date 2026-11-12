@@ -28,6 +28,7 @@
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
+        "symfony/console": "^8.1.11",
         "symfony/process": "^8.1",
         "webmozart/assert": "^2.5"
     },

@@ -35,6 +35,12 @@ final class RectorCommand extends BaseCommand
     /** The configuration the package ships, which reads the project's skips from its composer.json. */
     private const string CONFIG = __DIR__ . '/../../config/rector.php';
 
+    /** @param ProcessExecutor|null $executor What runs Rector; Composer's own, writing to the IO, when null. */
+    public function __construct(private readonly ProcessExecutor|null $executor = null)
+    {
+        parent::__construct();
+    }
+
     /** The Rector executable under Composer's bin directory. */
     private function binary(mixed $binDir): string
     {
@@ -67,6 +73,6 @@ final class RectorCommand extends BaseCommand
             $command[] = '--dry-run';
         }
 
-        return new ProcessExecutor($this->getIO())->executeTty($command);
+        return ($this->executor ?? new ProcessExecutor($this->getIO()))->executeTty($command);
     }
 }
