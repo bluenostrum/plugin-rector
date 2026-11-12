@@ -18,6 +18,8 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeVisitor;
+use PHPStan\Reflection\ExtendedMethodReflection;
+use PHPStan\Reflection\ExtendedParameterReflection;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParameterReflection;
@@ -132,8 +134,10 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
         );
     }
 
-    private function isSensitive(FunctionReflection|MethodReflection $callee, ParameterReflection $parameter): bool
-    {
+    private function isSensitive(
+        FunctionReflection|ExtendedMethodReflection $callee,
+        ExtendedParameterReflection $parameter,
+    ): bool {
         if ($this->sensitiveParameterMarker->isMarked($parameter)) {
             return true;
         }
@@ -142,15 +146,18 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
     }
 
     /** A callee with several signatures counts a parameter as sensitive when any of them marks it. */
-    private function landsInSensitive(FunctionReflection|MethodReflection $callee, Arg $arg, int $position): bool
-    {
+    private function landsInSensitive(
+        FunctionReflection|ExtendedMethodReflection $callee,
+        Arg $arg,
+        int $position,
+    ): bool {
         foreach ($callee->getVariants() as $parametersAcceptor) {
             $parameters = $this->parametersFor($parametersAcceptor->getParameters(), $arg, $position);
 
             if (
                 array_any(
                     $parameters,
-                    fn (ParameterReflection $parameter): bool => $this->isSensitive($callee, $parameter),
+                    fn (ExtendedParameterReflection $parameter): bool => $this->isSensitive($callee, $parameter),
                 )
             ) {
                 return true;
@@ -166,19 +173,17 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
      *
      * @param array<Param> $shadowed
      */
-    private function markArguments(CallLike $call, UnmarkedParameters $unmarked, array $shadowed): bool
+    private function markArguments(CallLike $call, UnmarkedParameters $unmarked, array $shadowed): void
     {
         if ($call->isFirstClassCallable()) {
-            return false;
+            return;
         }
 
         $callee = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($call);
 
-        if ($callee === null) {
-            return false;
+        if (! $callee instanceof FunctionReflection && ! $callee instanceof ExtendedMethodReflection) {
+            return;
         }
-
-        $hasChanged = false;
 
         $position = -1;
 
@@ -193,11 +198,7 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
             $this->sensitiveParameterMarker->mark($parameter);
 
             $unmarked->remove($this->getName($parameter));
-
-            $hasChanged = true;
         }
-
-        return $hasChanged;
     }
 
     /**
@@ -286,9 +287,9 @@ final class AddForwardedSensitiveParameterRector extends AbstractRector implemen
      * The callee parameters the argument lands in: a named argument its namesake, a spread every
      * parameter from its position on, an argument past the end the variadic parameter.
      *
-     * @param list<ParameterReflection> $parameters
+     * @param list<ExtendedParameterReflection> $parameters
      *
-     * @return list<ParameterReflection>
+     * @return list<ExtendedParameterReflection>
      */
     private function parametersFor(array $parameters, Arg $arg, int $position): array
     {
