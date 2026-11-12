@@ -195,6 +195,32 @@ final class AutoloadPathsTest extends TestCase
         );
     }
 
+    #[TestDox('The paths relative to the root keep one outside it absolute, a sibling sharing its name included')]
+    public function testKeepsAPathOutsideTheRootAbsolute(): void
+    {
+        $workspace = new TemporaryProject();
+
+        $workspace->write(
+            'app/composer.json',
+            sprintf(
+                '{"autoload": {"psr-4": {"Acme\\\\": "src/", "Shared\\\\": "%1$s/shared/",'
+                . ' "Sibling\\\\": "%1$s/app-shared/"}}}',
+                $workspace->root,
+            ),
+        );
+
+        $workspace->write('app/src/A.php');
+
+        $workspace->write('shared/B.php');
+
+        $workspace->write('app-shared/C.php');
+
+        Assert::assertSame(
+            ['src', $workspace->root . '/shared', $workspace->root . '/app-shared'],
+            AutoloadPaths::at($workspace->root . '/app')->relativePaths(),
+        );
+    }
+
     #[TestDox('An entry in the vendor directory, configured or vendor/, is left out; a directory named alike is kept')]
     public function testLeavesTheVendorDirectoryOut(): void
     {
