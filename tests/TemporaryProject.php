@@ -26,8 +26,8 @@ use function unlink;
 use const JSON_THROW_ON_ERROR;
 
 /**
- * A throwaway project directory for the Preset and ProjectPaths tests, removed with the object. Its
- * composer.json carries the PHP requirement Rector's withPhpSets() reads.
+ * A throwaway project directory for the tests, removed with the object. Its composer.json carries
+ * the PHP requirement Rector's withPhpSets() reads.
  */
 final readonly class TemporaryProject
 {

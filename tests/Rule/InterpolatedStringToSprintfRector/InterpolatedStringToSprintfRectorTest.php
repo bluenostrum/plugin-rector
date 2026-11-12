@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Bluenostrum\Rector\Tests\Rule\InterpolatedStringToSprintfRector;
 
 use Bluenostrum\Rector\Rule\InterpolatedStringToSprintfRector;
+use Bluenostrum\Rector\Tests\Rule\CodeSamples;
+use Bluenostrum\Rector\Tests\TemporaryProject;
 use Override;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
@@ -63,10 +65,28 @@ final class InterpolatedStringToSprintfRectorTest extends AbstractRectorTestCase
         Assert::assertSame('100%% of %s', $format->value);
     }
 
+    #[TestDox('A node of another type is left alone')]
+    public function testLeavesAnotherNodeAlone(): void
+    {
+        Assert::assertNull($this->make(InterpolatedStringToSprintfRector::class)->refactor(new String_('Hello')));
+    }
+
     #[DataProvider('provideFixtures')]
     #[TestDox('Rewrites the fixture to its expected output')]
     public function testRefactorsFixture(string $filePath): void
     {
         $this->doTestFile($filePath);
+    }
+
+    #[TestDox('Rewrites each code sample of its definition as the sample shows')]
+    public function testRewritesItsCodeSamples(): void
+    {
+        $project = new TemporaryProject();
+
+        $rule = $this->make(InterpolatedStringToSprintfRector::class);
+
+        foreach (CodeSamples::fixtures($rule, $project) as $fixture) {
+            $this->doTestFile($fixture);
+        }
     }
 }

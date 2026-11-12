@@ -27,6 +27,14 @@ final class SkipsAnchoredEscapedAndDynamic
         Assert::string($value, '/^a$/');
         Assert::regex('/^a$/', $value);
         $callable = preg_match(...);
+        preg_match('', $value);
+        preg_match(...[$suffix, $value]);
+        preg_match( // left to PHPStan
+            <<<'REGEX'
+                /^a$/
+                REGEX,
+            $value,
+        );
     }
 }
 

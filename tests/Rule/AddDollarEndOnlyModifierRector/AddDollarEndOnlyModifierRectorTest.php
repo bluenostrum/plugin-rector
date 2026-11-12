@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Bluenostrum\Rector\Tests\Rule\AddDollarEndOnlyModifierRector;
 
 use Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector;
+use Bluenostrum\Rector\Tests\Rule\CodeSamples;
+use Bluenostrum\Rector\Tests\TemporaryProject;
 use Override;
 use PhpParser\Node\Const_;
 use PhpParser\Node\Scalar\String_;
@@ -76,5 +78,17 @@ final class AddDollarEndOnlyModifierRectorTest extends AbstractRectorTestCase
     public function testRefactorsFixture(string $filePath): void
     {
         $this->doTestFile($filePath);
+    }
+
+    #[TestDox('Rewrites each code sample of its definition as the sample shows')]
+    public function testRewritesItsCodeSamples(): void
+    {
+        $project = new TemporaryProject();
+
+        $rule = $this->make(AddDollarEndOnlyModifierRector::class);
+
+        foreach (CodeSamples::fixtures($rule, $project) as $fixture) {
+            $this->doTestFile($fixture);
+        }
     }
 }

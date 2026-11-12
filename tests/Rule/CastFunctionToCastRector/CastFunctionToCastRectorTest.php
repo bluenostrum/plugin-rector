@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Bluenostrum\Rector\Tests\Rule\CastFunctionToCastRector;
 
 use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
+use Bluenostrum\Rector\Tests\Rule\CodeSamples;
+use Bluenostrum\Rector\Tests\TemporaryProject;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,5 +43,17 @@ final class CastFunctionToCastRectorTest extends AbstractRectorTestCase
     public function testRefactorsFixture(string $filePath): void
     {
         $this->doTestFile($filePath);
+    }
+
+    #[TestDox('Rewrites each code sample of its definition as the sample shows')]
+    public function testRewritesItsCodeSamples(): void
+    {
+        $project = new TemporaryProject();
+
+        $rule = $this->make(CastFunctionToCastRector::class);
+
+        foreach (CodeSamples::fixtures($rule, $project) as $fixture) {
+            $this->doTestFile($fixture);
+        }
     }
 }

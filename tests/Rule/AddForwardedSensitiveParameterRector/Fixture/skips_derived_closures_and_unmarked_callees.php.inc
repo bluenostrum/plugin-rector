@@ -32,6 +32,11 @@ function skipsUnresolvedCallees(string $label): void
     undefinedFunction($label);
 }
 
+function skipsUnknownNamedArguments(SkipsVault $vault, string $name, string $token): void
+{
+    $vault->store($name, token: $token);
+}
+
 function skipsNestedDeclarations(string $password): object
 {
     return new class {

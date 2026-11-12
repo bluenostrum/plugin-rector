@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Bluenostrum\Rector\Tests\Rule\InheritedAssertCallToAssertRector;
 
 use Bluenostrum\Rector\Rule\InheritedAssertCallToAssertRector;
+use Bluenostrum\Rector\Tests\Rule\CodeSamples;
+use Bluenostrum\Rector\Tests\TemporaryProject;
 use Override;
+use PhpParser\Node\Scalar\String_;
+use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -36,10 +40,28 @@ final class InheritedAssertCallToAssertRectorTest extends AbstractRectorTestCase
         }
     }
 
+    #[TestDox('A node of another type is left alone')]
+    public function testLeavesAnotherNodeAlone(): void
+    {
+        Assert::assertNull($this->make(InheritedAssertCallToAssertRector::class)->refactor(new String_('assertTrue')));
+    }
+
     #[DataProvider('provideFixtures')]
     #[TestDox('Rewrites the fixture to its expected output')]
     public function testRefactorsFixture(string $filePath): void
     {
         $this->doTestFile($filePath);
+    }
+
+    #[TestDox('Rewrites each code sample of its definition as the sample shows')]
+    public function testRewritesItsCodeSamples(): void
+    {
+        $project = new TemporaryProject();
+
+        $rule = $this->make(InheritedAssertCallToAssertRector::class);
+
+        foreach (CodeSamples::fixtures($rule, $project) as $fixture) {
+            $this->doTestFile($fixture);
+        }
     }
 }
