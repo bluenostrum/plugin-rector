@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Requires PHP 8.6 (`^8.6`), up from 8.5.12; CI runs on 8.6.
 - The development requirements move to `bluenostrum/plugin-phpunit` `^1.2`, whose `composer coverage`, which `composer ci` now runs, fails unless the tests execute every line of `src/`. The package is covered to the line.
 - `RectorCommand` takes an optional `ProcessExecutor`, so a test runs the command in process and reads what Rector printed; Composer's own runs Rector otherwise. The command tests run in process, since coverage follows no child process, and `tests/Composer/run.php` is gone. `symfony/console` is a development requirement, for the tests' `CommandTester`.
 - Each rule's test runs the code samples of its `getRuleDefinition()` through it, so the documentation shows what the rule does.
