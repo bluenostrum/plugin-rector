@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-20
+
 ### Changed
 
 - Requires PHP 8.6 (`^8.6`), up from 8.5.12; CI runs on 8.6.
@@ -113,7 +115,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.2.1...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.3.0...HEAD
+[2.3.0]: https://github.com/bluenostrum/plugin-rector/compare/2.2.1...2.3.0
 [2.2.1]: https://github.com/bluenostrum/plugin-rector/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/bluenostrum/plugin-rector/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/bluenostrum/plugin-rector/compare/2.0.0...2.1.0
