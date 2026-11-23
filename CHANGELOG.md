@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-11-23
+
 ### Changed
 
-- The development requirements move to `bluenostrum/plugin-phpstan` `^2.6.0`, which brings PHPStan 2.3.7, the first release whose `phpstan_turbo` extension loads on PHP 8.6. A root `extension.neon`, included under `extra.bluenostrum.phpstan.includes` and left out of the package, loads Rector's bundled autoloader as a `bootstrapFiles` entry, so PHPStan no longer includes Rector's `DocumentedRuleInterface` twice while analysing the rules.
+- Requires `bluenostrum/plugin-composer` `^1.2.0`, its PHP 8.6 release.
+- The development requirements move to the bluenostrum plugins' PHP 8.6 releases, `bluenostrum/plugin-phpstan` `^2.6.0` among them, which brings PHPStan 2.3.7, the first release whose `phpstan_turbo` extension loads on PHP 8.6. A root `extension.neon`, included under `extra.bluenostrum.phpstan.includes` and left out of the package, loads Rector's bundled autoloader as a `bootstrapFiles` entry, so PHPStan no longer includes Rector's `DocumentedRuleInterface` twice while analysing the rules.
 
 ## [2.3.0] - 2026-11-20
 
@@ -119,7 +122,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.3.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.3.1...HEAD
+[2.3.1]: https://github.com/bluenostrum/plugin-rector/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/bluenostrum/plugin-rector/compare/2.2.1...2.3.0
 [2.2.1]: https://github.com/bluenostrum/plugin-rector/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/bluenostrum/plugin-rector/compare/2.1.0...2.2.0
