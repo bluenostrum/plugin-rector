@@ -5,4 +5,5 @@
 /.gitattributes                  export-ignore
 /.gitignore                      export-ignore
 /AGENTS.md                       export-ignore
+/extension.neon                  export-ignore
 /composer.lock                   export-ignore

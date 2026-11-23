@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The development requirements move to `bluenostrum/plugin-phpstan` `^2.6.0`, which brings PHPStan 2.3.7, the first release whose `phpstan_turbo` extension loads on PHP 8.6. A root `extension.neon`, included under `extra.bluenostrum.phpstan.includes` and left out of the package, loads Rector's bundled autoloader as a `bootstrapFiles` entry, so PHPStan no longer includes Rector's `DocumentedRuleInterface` twice while analysing the rules.
+
 ## [2.3.0] - 2026-11-20
 
 ### Changed

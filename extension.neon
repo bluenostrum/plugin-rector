@@ -1,0 +1,3 @@
+parameters:
+    bootstrapFiles:
+        - vendor/rector/rector/vendor/autoload.php
