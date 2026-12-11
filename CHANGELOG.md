@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-11
+
+### Changed
+
+- The development requirements move to `phpunit/phpunit` `^13.5.2`, `symfony/console` and `symfony/process` `^8.2.1` and `webmozart/assert` `^2.6`. The repository is tested against `rector/rector` 2.9.4 and `phpstan/phpstan` 2.4.0, within the unchanged constraints.
+- The Psalm stub in `resources/stubs/rector.php` also declares Rector's `RectorTestInterface` `@psalm-cli-only`, so Psalm no longer reports a rule test's `provideConfigFilePath()` as `CliOnlyCall`.
+- CI runs on `actions/checkout` v7 and `actions/cache` v6.
+
+### Security
+
+- The development requirement on `composer/composer` is `^2.11.4`, which fixes GHSA-9hpw-685q-356f and GHSA-374h-4mh9-7rpm.
+
 ## [2.3.1] - 2026-11-23
 
 ### Changed
@@ -122,7 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: `Preset::configure()` with `InheritedAssertCallToAssertRector` and `IsNullToIdenticalNullRector`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.3.1...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-rector/compare/2.3.2...HEAD
+[2.3.2]: https://github.com/bluenostrum/plugin-rector/compare/2.3.1...2.3.2
 [2.3.1]: https://github.com/bluenostrum/plugin-rector/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/bluenostrum/plugin-rector/compare/2.2.1...2.3.0
 [2.2.1]: https://github.com/bluenostrum/plugin-rector/compare/2.2.0...2.2.1
