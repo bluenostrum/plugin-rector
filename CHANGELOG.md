@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Released publicly on Packagist under the MIT licence; it was proprietary.
 - Every dependency installs from Packagist: the bluenostrum.com Composer repository is gone, and CI needs no private access token.
 - Requires `bluenostrum/plugin-composer` `^1.2.1 || ^2.0`: 2.0.0 is the same code as 1.2.1, released under the MIT licence.
+- Follows `bluenostrum/plugin-phpstan` 3.0's identifiers: `CastFunctionToCastRector` fixes `bluenostrum.function.castFunction` and `IsNullToIdenticalNullRector` `bluenostrum.function.isNull`. The repository develops against plugin-phpstan `^3.0`, whose rules the parity test imports from their new namespaces.
 
 ### Fixed
 

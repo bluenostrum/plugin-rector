@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6546e460d5a3dbe220650b51baba6e67",
+    "content-hash": "cd66428de6cdb6f2283d0fe512cc1ff7",
     "packages": [
         {
             "name": "bluenostrum/plugin-composer",
@@ -1459,20 +1459,20 @@
         },
         {
             "name": "bluenostrum/plugin-phpstan",
-            "version": "2.8.0",
+            "version": "3.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bluenostrum/plugin-phpstan.git",
-                "reference": "a31cd98532e7e2af412751315f1069ae4e1ddbab"
+                "reference": "249de536ce4cd7dda43baec0b2162d1cb1cd0e20"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/a31cd98532e7e2af412751315f1069ae4e1ddbab",
-                "reference": "a31cd98532e7e2af412751315f1069ae4e1ddbab",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/249de536ce4cd7dda43baec0b2162d1cb1cd0e20",
+                "reference": "249de536ce4cd7dda43baec0b2162d1cb1cd0e20",
                 "shasum": ""
             },
             "require": {
-                "bluenostrum/plugin-composer": "^1.2.1",
+                "bluenostrum/plugin-composer": "^1.2.1 || ^2.0",
                 "composer-plugin-api": "^2.6",
                 "nette/neon": "^4.0.1",
                 "php": "^8.6",
@@ -1581,7 +1581,7 @@
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "proprietary"
+                "MIT"
             ],
             "authors": [
                 {
@@ -1589,13 +1589,25 @@
                     "email": "adelolmo@bluenostrum.com"
                 }
             ],
-            "description": "Custom PHPStan rules for bluenostrum architecture enforcement, with the composer phpstan command",
+            "description": "Strict PHPStan rules in sets you include one by one, and a composer phpstan command running them on a strict shared configuration",
+            "homepage": "https://github.com/bluenostrum/plugin-phpstan",
+            "keywords": [
+                "PHPStan",
+                "code-quality",
+                "composer-plugin",
+                "doctrine",
+                "phpstan-extension",
+                "phpstan-rules",
+                "phpunit",
+                "static-analysis"
+            ],
             "support": {
                 "issues": "https://github.com/bluenostrum/plugin-phpstan/issues",
-                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/2.8.0"
+                "security": "https://github.com/bluenostrum/plugin-phpstan/security/policy",
+                "source": "https://github.com/bluenostrum/plugin-phpstan"
             },
-            "time": "2026-12-15T10:55:41+00:00",
-            "published-time": "2026-12-17T12:14:59+00:00"
+            "time": "2026-12-17T13:34:04+00:00",
+            "published-time": "2026-12-17T13:34:10+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpunit",

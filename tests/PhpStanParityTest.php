@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Rector\Tests;
 
-use Bluenostrum\PhpStan\Rule\ForbiddenFunctionRule;
-use Bluenostrum\PhpStan\Rule\NoInheritedAssertCallRule;
-use Bluenostrum\PhpStan\Rule\NoStringInterpolationRule;
-use Bluenostrum\PhpStan\Rule\RequiredDollarEndOnlyRule;
-use Bluenostrum\PhpStan\Rule\SensitiveParameterForwardingRule;
-use Bluenostrum\PhpStan\Rule\SensitiveParameterInheritanceRule;
+use Bluenostrum\PhpStan\Rule\BuildingBlock\ForbiddenFunctionRule;
+use Bluenostrum\PhpStan\Rule\Construct\NoStringInterpolationRule;
+use Bluenostrum\PhpStan\Rule\Security\SensitiveParameterForwardingRule;
+use Bluenostrum\PhpStan\Rule\Security\SensitiveParameterInheritanceRule;
+use Bluenostrum\PhpStan\Rule\Test\NoInheritedAssertCallRule;
+use Bluenostrum\PhpStan\Rule\Type\RequiredDollarEndOnlyRule;
 use Bluenostrum\Rector\Rule\AddDollarEndOnlyModifierRector;
 use Bluenostrum\Rector\Rule\AddForwardedSensitiveParameterRector;
 use Bluenostrum\Rector\Rule\AddInheritedSensitiveParameterRector;
@@ -83,15 +83,15 @@ final class PhpStanParityTest extends RuleTestCase
 
     private const string WORK_DIRECTORY = __DIR__ . '/../var/parity';
 
-    private const string CAST_FUNCTION = 'bluenostrum.castFunction.forbidden';
+    private const string CAST_FUNCTION = 'bluenostrum.function.castFunction';
 
-    private const string IS_NULL = 'bluenostrum.isNull.forbidden';
+    private const string IS_NULL = 'bluenostrum.function.isNull';
 
     private const string INHERITED_ASSERT_CALL = 'bluenostrum.test.inheritedAssertCall';
 
-    private const string STRING_INTERPOLATION = 'bluenostrum.stringInterpolation.forbidden';
+    private const string STRING_INTERPOLATION = 'bluenostrum.construct.stringInterpolation';
 
-    private const string DOLLAR_END_ONLY = 'bluenostrum.regex.dollarEndOnly';
+    private const string DOLLAR_END_ONLY = 'bluenostrum.type.dollarEndOnly';
 
     private const string SENSITIVE_PARAMETER_FORWARDED = 'bluenostrum.security.sensitiveParameterForwarded';
 

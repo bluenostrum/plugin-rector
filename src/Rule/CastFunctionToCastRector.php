@@ -20,7 +20,7 @@ use Rector\RuleDoc\RuleDefinition;
 use function count;
 
 /**
- * The fixer for plugin-phpstan's bluenostrum.castFunction.forbidden (a ForbiddenFunctionRule):
+ * The fixer for plugin-phpstan's bluenostrum.function.castFunction (a ForbiddenFunctionRule):
  * intval($x), floatval($x), strval($x) and boolval($x) become (int) $x, (float) $x, (string) $x
  * and (bool) $x.
  *
