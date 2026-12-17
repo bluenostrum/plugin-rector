@@ -1,7 +1,7 @@
 {
     "name": "bluenostrum/plugin-rector",
     "description": "Shared Rector preset and custom Rector rules for bluenostrum repositories, with the composer rector command",
-    "license": "proprietary",
+    "license": "MIT",
     "type": "composer-plugin",
     "authors": [
         {

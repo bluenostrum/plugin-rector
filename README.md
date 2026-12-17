@@ -1,21 +1,23 @@
 # bluenostrum/plugin-rector
 
-The Rector configuration every bluenostrum repository shares, the `composer rector` command that
+A Rector configuration, the `composer rector` command that
 runs it, and custom Rector rules that fix what `bluenostrum/plugin-phpstan` reports.
 
+## Before you adopt it
+
+The package is published under the MIT licence. It is opinionated by design:
+
+- It owns the whole configuration: the PHP sets up to the project's PHP version, the dead-code,
+  code-quality, coding-style, typing and privatization sets, and the custom rules. A project skips
+  rules on the paths it names under `extra.bluenostrum.rector` in `composer.json`, each with its
+  reason, but no setting switches a rule off for the whole project. An existing codebase should
+  expect a large first diff; review it before `composer rector --fix`.
+- It works on its own: require it and run `composer rector`. With
+  `bluenostrum/plugin-captainhook`, it also runs in the shared `composer verify` pipeline and git
+  hooks.
+- It needs PHP 8.6 and Composer 2.6 or later.
+
 ## Installation
-
-The package is private; it is served by the bluenostrum Composer registry, which needs read access
-to the bluenostrum repositories on GitHub:
-
-```json
-"repositories": [
-    {
-        "type": "composer",
-        "url": "https://bluenostrum.com/packages"
-    }
-]
-```
 
 ```bash
 composer require --dev bluenostrum/plugin-rector
