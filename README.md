@@ -1,13 +1,18 @@
 # bluenostrum/plugin-rector
 
-A Rector configuration, the `composer rector` command that
-runs it, and custom Rector rules that fix what `bluenostrum/plugin-phpstan` reports.
+A Rector preset, custom Rector rules that fix what `bluenostrum/plugin-phpstan` reports, and the
+`composer rector` command that runs the preset. Use them two ways: add the rules, or the preset's
+sets, rules and skips through `Preset::configure()`, to your own `rector.php`, or let the
+`composer rector` command run the whole preset over the paths read from the project's
+`composer.json`.
 
 ## Before you adopt it
 
 The package is published under the MIT licence. It is opinionated by design:
 
-- It owns the whole configuration: the PHP sets up to the project's PHP version, the dead-code,
+- The rules ask nothing of the project: add one to your own `rector.php` and it runs on whatever
+  paths the project already has.
+- `composer rector` owns the whole configuration: the PHP sets up to the project's PHP version, the dead-code,
   code-quality, coding-style, typing and privatization sets, and the custom rules. A project skips
   rules on the paths it names under `extra.bluenostrum.rector` in `composer.json`, each with its
   reason, but no setting switches a rule off for the whole project. An existing codebase should
@@ -23,7 +28,8 @@ The package is published under the MIT licence. It is opinionated by design:
 composer require --dev bluenostrum/plugin-rector
 ```
 
-The package is a Composer plugin; allow it in `config.allow-plugins`, through the `bluenostrum/plugin-*` pattern that covers every bluenostrum plugin, and delete the repository's
+The package is a Composer plugin; allow it in `config.allow-plugins`, through the
+`bluenostrum/plugin-*` pattern that covers every bluenostrum plugin, and delete the repository's
 `rector.php` and its `rector` script, which the command replaces:
 
 ```json
@@ -33,6 +39,44 @@ The package is a Composer plugin; allow it in `config.allow-plugins`, through th
     }
 }
 ```
+
+## Rules on their own
+
+The rules are classes under `Bluenostrum\Rector\Rule`, listed in [Rules](#rules). Add the ones you
+want to your own `rector.php`:
+
+```php
+use Bluenostrum\Rector\Rule\CastFunctionToCastRector;
+use Bluenostrum\Rector\Rule\IsNullToIdenticalNullRector;
+use Rector\Config\RectorConfig;
+
+return RectorConfig::configure()
+    ->withPaths([__DIR__ . '/src', __DIR__ . '/tests'])
+    ->withRules([
+        CastFunctionToCastRector::class,
+        IsNullToIdenticalNullRector::class,
+    ]);
+```
+
+`Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
+paths, root files and cache:
+
+```php
+use Bluenostrum\Rector\Preset;
+
+return Preset::configure()
+    ->withPaths([__DIR__ . '/src', __DIR__ . '/tests']);
+```
+
+- Call `withPaths()` on `configure()` only, never on the result of `for()`: it replaces the path
+  list, the root files with it.
+- Do not call `withPhpSets()`: the preset already does, and Rector refuses a second call. The PHP
+  version comes from the repository's `composer.json`.
+
+The package is a Composer plugin. To use the rules without the command, deny the plugin in
+`config.allow-plugins` (`"bluenostrum/plugin-rector": false`): Composer installs it without
+loading it. `bluenostrum/plugin-captainhook`'s `doctor` refuses a `rector.php` at the root, so use
+the rules this way only in a project without that package.
 
 ## Usage
 
@@ -59,10 +103,10 @@ and caches under `var/rector`. `exclude-from-classmap` entries are skipped. It r
 whose paths all are missing, and a run from any directory but the repository root, since Rector
 reads the root files, the PHP version and the installed packages from where it runs.
 
-## Skips
+## Settings
 
-What a repository must keep as it is, fixtures among it, goes under `extra.bluenostrum.rector.skip`
-in `composer.json`, one entry per reason:
+What a repository must keep as it is, fixtures among it, goes under
+`extra.bluenostrum.rector.skip` in `composer.json`, one entry per reason:
 
 ```json
 "extra": {
@@ -100,53 +144,44 @@ with a configuration error and changes nothing:
 - A rule that is no Rector rule class.
 - A field or setting it does not know.
 
-## Exclusions
+### Paths no tool checks
 
-What is no code to check at all, for any tool (fixtures, generated files, a test project), goes
-once under `extra.bluenostrum.exclude`, which every bluenostrum tool plugin reads; Rector skips
-each path it matches for every rule, as a skip without `rules` does:
+A path that holds no code to check, such as fixtures, generated files or a test project, goes
+once under `extra.bluenostrum.exclude`, which every bluenostrum tool plugin reads, instead of once
+per tool:
 
 ```json
 "extra": {
     "bluenostrum": {
         "exclude": [
             {
-                "paths": ["tests/Rule/*/Fixture", "src/Generated/Schema.php"],
-                "reason": "Fixtures and generated code are no code to check."
+                "paths": ["tests/Fixture", "resources/generated/*.php"],
+                "reason": "Fixtures and generated code hold nothing to check."
             }
         ]
     }
 }
 ```
 
-| Field | Holds |
-|---|---|
-| `paths` | Paths relative to the root; a `*` matches any characters within one path segment, never across `/` |
-| `reason` | Why the paths hold no code to check |
+Each exclusion holds `paths`, relative to the root, and the `reason` they hold no code to check.
+Only `*` is a wildcard, matching any characters within one path segment, never across `/`; a `?`
+or `[` stands for itself. A directory excludes what lies below it, never a sibling sharing its
+name: `tests/Fixture` leaves `tests/FixtureTest.php` and `tests/Fixtures/` alone.
 
-Only `*` is a wildcard: `?` and `[` are taken as they are. Each path or pattern is expanded
-against the root when Rector starts, and each file or directory it matches is skipped for every
-rule. A directory is passed to Rector as `<directory>/*`, so every file under it is skipped, one
-written into it later included, such as the input `AbstractRectorTestCase` writes beside a
-fixture, while a sibling that only starts with its name (`tests/FixtureTest.php`,
-`tests/Fixtures/` beside `tests/Fixture`) is not. The preset refuses, with every problem at once,
-after the problems of `extra.bluenostrum.rector`:
+Each path or pattern is expanded against the root when Rector starts, and each file or directory
+it matches is skipped for every rule, as a skip without `rules` does. A directory is passed to
+Rector as `<directory>/*`, so every file under it is skipped, one written into it later included,
+such as the input `AbstractRectorTestCase` writes beside a fixture.
 
-- An exclude that is no list, or an entry that is no object of `paths` and `reason`, or holds
-  another field.
-- An entry without `reason`, or without `paths`.
-- A path that is absolute, climbs out with `..`, is the root itself, or matches nothing.
-- A path that covers all of `bin`, `public`, `src` or `tests`: it matches the directory, or
-  every entry directly inside it, dotfiles included (`src/*`, or `src/*.php` when `src` holds
-  PHP files only).
+The preset refuses, after the problems of the other settings, and Rector stops with a
+configuration error:
 
-`Preset::configure()` is the sets, rules and skips alone, for a configuration that sets its own
-paths, root files and cache.
-
-- Do not call `withPaths()` on the result of `for()`: it replaces the path list, the root files
-  with it.
-- Do not call `withPhpSets()`: the preset already does, and Rector refuses a second call. The PHP
-  version comes from the repository's `composer.json`.
+- An `exclude` that is no list, an exclusion that is no object of `paths` and `reason`, one
+  without either or with a field it does not know, and a path or reason that is blank.
+- A path that is absolute or climbs out with `..`, is the whole project (`.`), or matches nothing.
+- A path that covers a layout directory, `bin`, `public`, `src` or `tests`, one problem each:
+  one that is the directory, or matches every file and directory directly inside it, dotfiles
+  included (`src/*`, or `src/*.php` when `src` holds PHP files only).
 
 ## What the preset enables
 
@@ -186,3 +221,9 @@ layout and imports the name, but does not join the lines.
 
 Each rule's tests run the code sample of its `getRuleDefinition()` through it, so the sample shows
 what the rule does, the line the printer breaks aside.
+
+## With plugin-captainhook
+
+`extra.bluenostrum.plugin` in this package's `composer.json` declares the settings key, `rector`,
+and the command to `bluenostrum/plugin-captainhook`, whose `composer verify` runs
+`composer rector`.
