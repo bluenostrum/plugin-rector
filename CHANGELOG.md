@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Released publicly on Packagist under the MIT licence; it was proprietary.
 
+### Fixed
+
+- `rector/rector` is required at `^2.9.1` and `phpstan/phpstan` at `^2.4`. Rector 2.8.0 to 2.9.0 bundle a `phpstan/phpdoc-parser` that PHPStan 2.4 cannot use, so PHPStan failed with a `TypeError` when both ran in one process; every Rector 2.9 release requires PHPStan 2.4.
+
 ## [2.3.2] - 2026-12-11
 
 ### Changed
