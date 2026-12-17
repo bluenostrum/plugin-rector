@@ -1,14 +1,28 @@
 {
     "name": "bluenostrum/plugin-rector",
-    "description": "Shared Rector preset and custom Rector rules for bluenostrum repositories, with the composer rector command",
+    "description": "Custom Rector rules you can add on their own, a strict Rector preset, and a composer rector command running them",
     "license": "MIT",
     "type": "composer-plugin",
+    "keywords": [
+        "rector",
+        "rector-rules",
+        "refactoring",
+        "automated-refactoring",
+        "code-quality",
+        "composer-plugin"
+    ],
     "authors": [
         {
             "name": "Antonio del Olmo",
             "email": "adelolmo@bluenostrum.com"
         }
     ],
+    "homepage": "https://github.com/bluenostrum/plugin-rector",
+    "support": {
+        "issues": "https://github.com/bluenostrum/plugin-rector/issues",
+        "source": "https://github.com/bluenostrum/plugin-rector",
+        "security": "https://github.com/bluenostrum/plugin-rector/security/policy"
+    },
     "require": {
         "php": "^8.6",
         "composer-plugin-api": "^2.6",
