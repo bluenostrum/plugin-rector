@@ -20,7 +20,7 @@ The package is published under the MIT licence. It is opinionated by design:
 - It works on its own: require it and run `composer rector`. With
   `bluenostrum/plugin-captainhook`, it also runs in the shared `composer verify` pipeline and git
   hooks.
-- It needs PHP 8.6 and Composer 2.6 or later.
+- It needs PHP 8.6.1 and Composer 2.6 or later.
 
 ## Installation
 

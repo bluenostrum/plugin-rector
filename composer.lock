@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a599fd75354e069610922f4399941dd8",
+    "content-hash": "7b232b19d54f7f8e70607a8a9a51038b",
     "packages": [
         {
             "name": "bluenostrum/plugin-composer",
@@ -12985,7 +12985,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.6",
+        "php": "^8.6.1",
         "composer-plugin-api": "^2.6"
     },
     "platform-dev": {},
