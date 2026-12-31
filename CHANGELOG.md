@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Requires `bluenostrum/plugin-composer` `^2.0.1`, and the repository develops against the other bluenostrum plugins' latest releases.
+- Requires Rector 2.9.8 (`rector/rector` `^2.9.8`), up from `^2.9.3`. The preset no longer calls `withAttributesSets()`, which Rector 2.9.8 deprecates: `withComposerBased()` now converts the Symfony, Doctrine and PHPUnit annotations to attributes, by the installed package version.
 
 ## [3.0.1] - 2026-12-27
 

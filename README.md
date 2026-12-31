@@ -188,8 +188,7 @@ configuration error:
 | Builder call | Value |
 |---|---|
 | `withPhpSets()` | Up to the `composer.json` PHP version |
-| `withComposerBased()` | `doctrine`, `phpunit`, `symfony`: each rule applies only to the installed package version, so a repository without the package is unaffected |
-| `withAttributesSets()` | `symfony`, `doctrine`, `phpunit` |
+| `withComposerBased()` | `doctrine`, `phpunit`, `symfony`: each rule, the annotation-to-attribute ones included, applies only to the installed package version, so a repository without the package is unaffected |
 | `withPreparedSets()` | `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `privatization`, `phpunitCodeQuality`, `phpunitNarrowAsserts`, `phpunitMockToStub`, `doctrineCodeQuality`, `symfonyCodeQuality` |
 | `withRules()` | The rules below |
 | `withSkip()` | `NoSetupWithParentCallOverrideRector`; `PreferPHPUnitThisCallRector`, which writes `$this->assertX()` where `plugin-phpstan` requires `Assert::assertX()`; `ContainerBuilderCompileEnvArgumentRector`, a Symfony 4.0 migration that would make a container compile resolve environment placeholders |

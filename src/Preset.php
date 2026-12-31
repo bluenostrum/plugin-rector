@@ -51,11 +51,6 @@ final class Preset
                 phpunit: true,
                 symfony: true,
             )
-            ->withAttributesSets(
-                symfony: true,
-                doctrine: true,
-                phpunit: true,
-            )
             ->withPreparedSets(
                 deadCode: true,
                 codeQuality: true,
