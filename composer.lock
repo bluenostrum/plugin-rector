@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "367bb3c2d5e5890858132eba21301782",
+    "content-hash": "7ad7ad42f6727a30d1f1fda4c2d9741e",
     "packages": [
         {
             "name": "bluenostrum/plugin-composer",
@@ -1778,34 +1778,34 @@
         },
         {
             "name": "bluenostrum/plugin-psalm",
-            "version": "2.1.0",
+            "version": "2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bluenostrum/plugin-psalm.git",
-                "reference": "e1005f0c837e29e7c4df4739619fe5bb14f36b70"
+                "reference": "312caadd2f64764669f5134f8da9e222e11f0447"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-psalm/zipball/e1005f0c837e29e7c4df4739619fe5bb14f36b70",
-                "reference": "e1005f0c837e29e7c4df4739619fe5bb14f36b70",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-psalm/zipball/312caadd2f64764669f5134f8da9e222e11f0447",
+                "reference": "312caadd2f64764669f5134f8da9e222e11f0447",
                 "shasum": ""
             },
             "require": {
-                "bluenostrum/plugin-composer": "^2.0.0",
+                "bluenostrum/plugin-composer": "^2.0.1",
                 "composer-plugin-api": "^2.6",
                 "ext-dom": "*",
                 "php": "^8.6.1",
-                "psalm/plugin-phpunit": "^1.3.2",
-                "vimeo/psalm": "^7.55.0"
+                "psalm/plugin-phpunit": "^1.7.1",
+                "vimeo/psalm": "^7.60.0"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^3.0.0",
-                "bluenostrum/plugin-dependency-analyser": "^3.0.0",
-                "bluenostrum/plugin-infection": "^3.0.0",
-                "bluenostrum/plugin-phpcs": "^3.0.0",
-                "bluenostrum/plugin-phpstan": "^3.0.0",
-                "bluenostrum/plugin-phpunit": "^2.0.0",
-                "bluenostrum/plugin-rector": "^3.0.0",
+                "bluenostrum/plugin-captainhook": "^3.0.1",
+                "bluenostrum/plugin-dependency-analyser": "^3.0.1",
+                "bluenostrum/plugin-infection": "^3.0.1",
+                "bluenostrum/plugin-phpcs": "^3.0.1",
+                "bluenostrum/plugin-phpstan": "^3.0.1",
+                "bluenostrum/plugin-phpunit": "^2.0.1",
+                "bluenostrum/plugin-rector": "^3.0.1",
                 "composer/composer": "^2.11.4",
                 "php-parallel-lint/php-parallel-lint": "^1.4.0",
                 "roave/security-advisories": "dev-latest",
@@ -1865,8 +1865,8 @@
                 "security": "https://github.com/bluenostrum/plugin-psalm/security/policy",
                 "source": "https://github.com/bluenostrum/plugin-psalm"
             },
-            "time": "2026-12-27T16:20:01+00:00",
-            "published-time": "2026-12-27T16:20:45+00:00"
+            "time": "2026-12-31T12:07:00+00:00",
+            "published-time": "2026-12-31T12:09:25+00:00"
         },
         {
             "name": "captainhook/captainhook",
